@@ -5,6 +5,8 @@ import { useState } from 'react';
 const SignupPage = () => {
   const [department, setDepartment] = useState('');
   const [underwriterType, setUnderwriterType] = useState('');
+  const [showPassword, setShowPassword] = useState(false);  // State for toggling password visibility
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);  // State for toggling confirm password visibility
 
   const handleDepartmentChange = (e) => {
     setDepartment(e.target.value);
@@ -132,7 +134,7 @@ const SignupPage = () => {
                 <div className="input-group input-group-merge">
                   <div className="form-floating form-floating-outline">
                     <input
-                      type="password"
+                      type={showPassword ? 'text' : 'password'}  // Toggle password visibility
                       id="password"
                       className="form-control"
                       name="password"
@@ -142,8 +144,11 @@ const SignupPage = () => {
                     />
                     <label htmlFor="password">Password</label>
                   </div>
-                  <span className="input-group-text cursor-pointer">
-                    <i className="ri-eye-off-line"></i>
+                  <span
+                    className="input-group-text cursor-pointer"
+                    onClick={() => setShowPassword(!showPassword)}  // Toggle visibility on click
+                  >
+                    <i className={showPassword ? 'ri-eye-line' : 'ri-eye-off-line'}></i>
                   </span>
                 </div>
               </div>
@@ -155,7 +160,7 @@ const SignupPage = () => {
                 <div className="input-group input-group-merge">
                   <div className="form-floating form-floating-outline">
                     <input
-                      type="password"
+                      type={showConfirmPassword ? 'text' : 'password'}  // Toggle confirm password visibility
                       id="confirmPassword"
                       className="form-control"
                       name="confirmPassword"
@@ -165,8 +170,11 @@ const SignupPage = () => {
                     />
                     <label htmlFor="confirmPassword">Confirm Password</label>
                   </div>
-                  <span className="input-group-text cursor-pointer">
-                    <i className="ri-eye-off-line"></i>
+                  <span
+                    className="input-group-text cursor-pointer"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}  // Toggle visibility on click
+                  >
+                    <i className={showConfirmPassword ? 'ri-eye-line' : 'ri-eye-off-line'}></i>
                   </span>
                 </div>
               </div>
