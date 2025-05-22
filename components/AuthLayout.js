@@ -31,10 +31,22 @@ const AuthLayout = ({ children, title, subtitle, page }) => {
           backgroundSize: 'cover',
           backgroundPosition: 'center',
         }
+        : page === 'success'
+      ? {
+          backgroundImage: "url('/assets/img/backgrounds/resetaccount.jpg')",
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+        }
+        : page === 'guarantor'
+        ? {
+            backgroundImage: "url('/assets/img/backgrounds/resetaccount.jpg')",
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+          }
       : {};
 
   return (
-    <>
+
       <div className="authentication-wrapper authentication-cover">
         <a className="auth-cover-brand d-flex align-items-center gap-2">
           <img src="/assets/img/favicon/logosa.png" alt="Logo" width={200} height={70} />
@@ -55,7 +67,7 @@ const AuthLayout = ({ children, title, subtitle, page }) => {
           </div>
         </div>
       </div>
-    </>
+   
   );
 };
 

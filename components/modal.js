@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { FaCheckCircle, FaTimesCircle } from 'react-icons/fa'; // Using react-icons
+
 
 const Modal = ({ isOpen, message, isSuccess, closeModal }) => {
   if (!isOpen) return null; // Don't render the modal if it is not open

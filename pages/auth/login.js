@@ -1,24 +1,26 @@
-import AuthLayout from '@components/AuthLayout'; // Adjust the path if necessary
-import { useRouter } from 'next/router';
+import AuthLayout from '@components/AuthLayout';
 import { useState } from 'react';
 import Link from 'next/link';
+import { login } from '@utils/auth';
+import { useRouter } from 'next/router';
 
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false); // State for password visibility
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false); // State for button loading
   const router = useRouter();
 
-  const handleLogin = (event) => {
-    event.preventDefault(); // Prevent form from submitting normally
+  const handleLogin = async (event) => {
+    event.preventDefault(); // Prevent normal form submission
+    setLoading(true); // Start loading
 
-    // Simulate a successful login (replace with actual login logic)
-    if (email === 'superadmin@sainsurance.com' && password === 'superadmin') {
-      // After successful login, redirect to the dashboard
-      router.push('/dashboard/superadmin');
-    } else {
-      // Show an error if login fails
-      alert('Invalid email or password');
+    try {
+      await login(email, password, router);
+    } catch (error) {
+      alert('Login failed. Please check your credentials.');
+    } finally {
+      setLoading(false); // Stop loading after request
     }
   };
 
@@ -48,12 +50,13 @@ const Login = () => {
               />
               <label htmlFor="email">Email or Username</label>
             </div>
+
             <div className="mb-5">
               <div className="form-password-toggle">
                 <div className="input-group input-group-merge">
                   <div className="form-floating form-floating-outline">
                     <input
-                      type={showPassword ? 'text' : 'password'} // Toggle input type
+                      type={showPassword ? 'text' : 'password'}
                       id="password"
                       className="form-control"
                       name="password"
@@ -67,13 +70,14 @@ const Login = () => {
                   </div>
                   <span
                     className="input-group-text cursor-pointer"
-                    onClick={() => setShowPassword(!showPassword)} // Toggle visibility
+                    onClick={() => setShowPassword(!showPassword)}
                   >
                     <i className={`ri-${showPassword ? 'eye-line' : 'eye-off-line'}`}></i>
                   </span>
                 </div>
               </div>
             </div>
+
             <div className="mb-5 d-flex justify-content-between mt-5">
               <div className="form-check mt-2">
                 <input className="form-check-input" type="checkbox" id="remember-me" />
@@ -85,7 +89,11 @@ const Login = () => {
                 <span>Forgot Password?</span>
               </Link>
             </div>
-            <button className="btn btn-primary d-grid w-100">Sign in</button>
+
+            {/* Button with loading state */}
+            <button className="btn btn-primary d-grid w-100" disabled={loading}>
+              {loading ? 'Processing...' : 'Sign in'}
+            </button>
           </form>
 
           <p className="text-center">

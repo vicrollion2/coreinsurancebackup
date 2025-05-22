@@ -1,0 +1,375 @@
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/router';
+import Image from 'next/image';
+
+const Sidebar = () => {
+
+  const router = useRouter();
+
+  const [activeMenu, setActiveMenu] = useState(null);
+
+  const toggleSubMenu = (menu) => {
+    setActiveMenu((prev) => (prev === menu ? null : menu));
+  };
+
+  const handleLogout = () => {
+    // Clear session data or perform any other logout logic here
+    // For example:
+    // localStorage.removeItem('token');
+    // or API call to log out
+  
+    // Redirect to the login page
+    router.push('/auth/login');
+  };
+
+
+
+  return (
+    <aside id="layout-menu" className="layout-menu menu-vertical menu bg-menu-theme">
+      <div className="app-brand demo" style={{ marginBottom: '80px', marginTop: '40px' }}> {/* Add margin to move logo down */}
+        <a href="#" className="app-brand-link">
+          <span className="app-brand-logo demo">
+          <a href="#" className="auth-cover-brand d-flex align-items-center gap-2">
+         <Image src="/assets/img/favicon/logosa.png" width= {170} height={0} layout="intrinsic"/>
+         </a>
+        </span>
+        
+        </a>
+      </div>
+  
+      <div className="menu-inner-shadow"></div>
+  
+      <ul className="menu-inner py-1">
+        <li className="menu-item active">
+        <Link href="/dashboard/underwriters/" legacyBehavior>
+          <a className="menu-link">
+            <i className="menu-icon tf-icons ri-home-smile-line"></i>
+            <div data-i18n="Dashboard">Dashboard</div>
+          </a>
+          </Link>
+        </li>
+
+        <li className="menu-header mt-5">
+          <span className="menu-header-text" data-i18n="User Management">
+            User Management
+          </span>
+        </li>
+  
+        <li className={`menu-item ${activeMenu === 'marketers' ? 'open' : ''}`}>
+        <Link href="/dashboard/underwriters/customers/customers" legacyBehavior>
+          <a className="menu-link">
+          <i className="menu-icon tf-icons ri-user-line"></i>
+            <div data-i18n="Customers">Customers</div>
+          </a>
+          </Link>
+  </li>
+     
+  <li className={`menu-item ${activeMenu === 'marketers' ? 'open' : ''}`}>
+        <Link href="/dashboard/underwriters/marketers" legacyBehavior>
+          <a className="menu-link">
+          <i className="menu-icon tf-icons ri-user-line"></i>
+            <div data-i18n="Marketers">Marketers</div>
+          </a>
+          </Link>
+  </li>
+
+    
+  <li className={`menu-item ${activeMenu === 'marketers' ? 'open' : ''}`}>
+        <Link href="/dashboard/underwriters/agents" legacyBehavior>
+          <a className="menu-link">
+          <i className="menu-icon tf-icons ri-user-line"></i>
+            <div data-i18n="Agents">Agents</div>
+          </a>
+          </Link>
+  </li>
+
+     
+  <li className={`menu-item ${activeMenu === 'marketers' ? 'open' : ''}`}>
+        <Link href="/dashboard/underwriters/brokers" legacyBehavior>
+          <a className="menu-link">
+          <i className="menu-icon tf-icons ri-user-line"></i>
+            <div data-i18n="Broker">Broker</div>
+          </a>
+          </Link>
+  </li>
+
+
+       
+
+        <li class="menu-header mt-5">
+              <span class="menu-header-text" data-i18n="Policy Management">Product Management</span>
+            </li>
+        
+            <li class="menu-item">
+            <Link href="/dashboard/underwriters/policies/allpolicies" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bill-line"></i>
+                    <div data-i18n="Buy Policy">Create Policy</div>
+                  </a>
+                  </Link>
+             
+                <li class="menu-item">
+                <Link href="/dashboard/underwriters/policies/managepolicy" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bill-line"></i>
+                    <div data-i18n="Buy Policy">Manage Policies</div>
+                  </a>
+                  </Link>
+                </li>
+               
+               
+            </li>
+
+       
+
+
+            <li class="menu-header mt-5">
+              <span class="menu-header-text" data-i18n="Policy Management">ReInsurance</span>
+            </li>
+        
+            <li class="menu-item">
+            <Link href="/dashboard/underwriters/reinsurance" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bill-line"></i>
+                    <div data-i18n="Buy Policy">Manage Reinsurance</div>
+                  </a>
+                  </Link>
+             
+               
+               
+            </li>
+
+
+
+            <li class="menu-header mt-5">
+              <span class="menu-header-text" data-i18n="Policy Management">Underwriting</span>
+            </li>
+        
+            <li class="menu-item">
+            <Link href="/dashboard/underwriters/underwriting/manage" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bill-line"></i>
+                    <div data-i18n="Buy Policy">Manage Underwriting</div>
+                  </a>
+                  </Link>
+             
+               
+               
+            </li>
+
+
+            <li class="menu-item">
+            <Link href="/dashboard/underwriters/underwriting/manageextended" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bill-line"></i>
+                    <div data-i18n="Buy Policy">Manage Extended Covers</div>
+                  </a>
+                  </Link>
+             
+               
+               
+            </li>
+
+
+
+
+
+			
+		
+            <li class="menu-header mt-5">
+              <span class="menu-header-text" data-i18n="Claim Management">Claim Management</span>
+            </li>
+
+            
+            <li class="menu-item">
+                <Link href="/dashboard/underwriters/claims/allclaims" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bill-line"></i>
+                    <div data-i18n="Buy Policy">Claims</div>
+                  </a>
+                  </Link>
+                </li>
+      
+                  <li class="menu-item">
+                <Link href="/dashboard/underwriters/claims/pendingclaims" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bill-line"></i>
+                    <div data-i18n="Buy Policy">Pending Claims</div>
+                  </a>
+                  </Link>
+             
+        
+				
+				   <li class="menu-item">
+           <Link href="/dashboard/underwriters/claims/processingclaims" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bill-line"></i>
+                    <div data-i18n="Buy Policy">Processing Claims</div>
+                  </a>
+                  </Link>
+                </li>
+				
+				<li class="menu-item">
+        <Link href="/dashboard/underwriters/claims/completedclaims" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bill-line"></i>
+                    <div data-i18n="Buy Policy">Completed Claims</div>
+                  </a>
+                  </Link>
+                </li>
+				
+				<li class="menu-item">
+        <Link href="/dashboard/underwriters/claims/declinedclaims" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bill-line"></i>
+                    <div data-i18n="Buy Policy">Declined Claims</div>
+                  </a>
+                  </Link>
+                </li>
+               
+               
+            </li>
+
+
+
+            <li class="menu-header mt-5">
+              <span class="menu-header-text" data-i18n="Policy Management">Sales</span>
+            </li>
+        
+            <li class="menu-item">
+         
+             
+                <li class="menu-item">
+                <Link href="/dashboard/underwriters/invoices" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bill-line"></i>
+                    <div data-i18n="Buy Policy">Invoices</div>
+                  </a>
+                  </Link>
+                </li>
+
+                <li class="menu-item">
+                <Link href="/dashboard/underwriters/policies/managepolicy" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bill-line"></i>
+                    <div data-i18n="Buy Policy">Credit Notes</div>
+                  </a>
+                  </Link>
+                </li>
+               
+               
+            </li>
+
+
+
+
+            
+        
+
+
+
+
+
+
+
+            <li class="menu-header mt-5">
+              <span class="menu-header-text" data-i18n="Reports & Analytics">Reports & Analytics</span>
+            </li>
+            <li class="menu-item">
+                <Link href="/dashboard/underwriters/reports/customers" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
+                    <div data-i18n="Buy Policy">Customers</div>
+                  </a>
+                  </Link>
+                </li>
+
+                <li class="menu-item">
+                <Link href="/dashboard/underwriters/reports/marketers" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
+                    <div data-i18n="Buy Policy">Marketers</div>
+                  </a>
+                  </Link>
+                </li>
+
+                <li class="menu-item">
+                <Link href="/dashboard/underwriters/reports/agents" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
+                    <div data-i18n="Buy Policy">Agents</div>
+                  </a>
+                  </Link>
+                </li>
+          
+                <li class="menu-item">
+                <Link href="/dashboard/underwriters/reports/brokers" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
+                    <div data-i18n="Buy Policy">Brokers</div>
+                  </a>
+                  </Link>
+                </li>
+            
+                <li class="menu-item">
+                <Link href="/dashboard/underwriters/reports/policy" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
+                    <div data-i18n="Buy Policy">Policies</div>
+                  </a>
+                  </Link>
+                </li>
+
+
+                <li class="menu-item">
+                <Link href="/dashboard/underwriters/reports/claims" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
+                    <div data-i18n="Buy Policy">Claims</div>
+                  </a>
+                  </Link>
+                </li>
+            
+       
+      
+
+          
+            <li class="menu-header mt-5">
+              <span class="menu-header-text" data-i18n="Misc">Settings</span>
+            </li>
+           
+
+            
+        <li className={`menu-item ${activeMenu === 'marketers' ? 'open' : ''}`}>
+        <Link href="/dashboard/underwriters/general/business" legacyBehavior>
+          <a className="menu-link">
+          <i class="menu-icon tf-icons ri-lifebuoy-line"></i>
+                <div data-i18n="Support">General</div>
+          </a>
+          </Link>
+  </li>
+          
+            
+            <li class="menu-item">
+              <a
+                href="#"
+                target="_blank"
+                class="menu-link">
+                <i class="menu-icon tf-icons ri-article-line"></i>
+                <div data-i18n="Documentation">Configuration</div>
+              </a>
+            </li>
+
+            <li className="menu-item">
+      <a href="#" onClick={handleLogout} className="menu-link">
+        <i className="menu-icon tf-icons ri-article-line"></i>
+        <div data-i18n="Log out">Log out</div>
+      </a>
+    </li>
+          </ul>
+        </aside>
+  );
+};
+
+export default Sidebar;

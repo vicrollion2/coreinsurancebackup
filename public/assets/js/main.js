@@ -1,6 +1,10 @@
+/**
+ * Main
+ */
+
 'use strict';
 
-//window.isRtl = window.Helpers.isRtl();
+window.isRtl = window.Helpers.isRtl();
 window.isDarkStyle = window.Helpers.isDarkStyle();
 let menu,
   animate,
@@ -413,38 +417,17 @@ if (document.getElementById('layout-menu')) {
 
   // If current layout is vertical and current window screen is > small
 
-  if (typeof window.templateCustomizer !== 'undefined' && window.templateCustomizer.settings) {
-    if (window.templateCustomizer.settings.defaultMenuCollapsed) {
-      window.Helpers.setCollapsed(true, false);
-    } else {
-      window.Helpers.setCollapsed(false, false);
-    }
-  }
   // Auto update menu collapsed/expanded based on the themeConfig
-  /*if (typeof TemplateCustomizer !== 'undefined') {
+  if (typeof TemplateCustomizer !== 'undefined') {
     if (window.templateCustomizer.settings.defaultMenuCollapsed) {
       window.Helpers.setCollapsed(true, false);
     } else {
       window.Helpers.setCollapsed(false, false);
-    }
-  }
-  */
-
-  if (typeof window.templateCustomizer !== 'undefined') {
-    try {
-      const isCollapsed = localStorage.getItem(
-        'templateCustomizer-' + templateName + '--LayoutCollapsed'
-      );
-      if (isCollapsed !== null) {
-        window.Helpers.setCollapsed(isCollapsed === 'true', false);
-      }
-    } catch (e) {
-      console.error('Error accessing local storage:', e);
     }
   }
 
   // Manage menu expanded/collapsed state with local storage support If enableMenuLocalStorage = true in config.js
- /* if (typeof config !== 'undefined') {
+  if (typeof config !== 'undefined') {
     if (config.enableMenuLocalStorage) {
       try {
         if (localStorage.getItem('templateCustomizer-' + templateName + '--LayoutCollapsed') !== null)
@@ -453,8 +436,8 @@ if (document.getElementById('layout-menu')) {
             false
           );
       } catch (e) {}
-    }*/
-  
+    }
+  }
 })();
 
 // ! Removed following code if you do't wish to use jQuery. Remember that navbar search functionality will stop working on removal.

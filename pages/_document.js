@@ -23,6 +23,8 @@ class MyDocument extends Document {
           <link rel="stylesheet" href="/assets/vendor/libs/typeahead-js/typeahead.css" />
           <link rel="stylesheet" href="/assets/vendor/libs/@form-validation/form-validation.css" />
           <link rel="stylesheet" href="/assets/vendor/css/pages/page-auth.css" />
+
+      
         </Head>
         <body>
           <Main />
@@ -43,6 +45,27 @@ class MyDocument extends Document {
           <Script src="/assets/vendor/libs/@form-validation/bootstrap5.js" />
           <Script src="/assets/vendor/libs/@form-validation/auto-focus.js" />
           <Script src="/assets/js/pages-auth.js" />
+          <Script src="/assets/vendor/libs/apex-charts/apexcharts.js"/>
+
+   
+    <Script src="/assets/js/main.js"/>
+
+   
+    <Script src="/assets/js/app-ecommerce-dashboard.js"/>
+    <Script  src="/assets/js/app-ecommerce-customer-all.js"></Script>
+    <Script src="/assets/vendor/js/helpers.js"></Script>
+
+<Script src="/assets/vendor/js/template-customizer.js"></Script>
+
+<Script src="/assets/js/config.js"></Script>
+
+<Script src="/assets/vendor/libs/dropzone/dropzone.js"></Script>
+
+
+<Script src="/assets/js/main.js"></Script>
+
+
+<Script src="/assets/js/forms-file-upload.js"></Script>
         </body>
       </Html>
     );

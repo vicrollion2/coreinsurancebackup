@@ -45,6 +45,8 @@ const DashboardLayout = ({children}) => {
 
     <link rel="stylesheet" href="/assets/vendor/css/pages/app-logistics-dashboard.css" />
 
+   
+
 
     </Head>
 
@@ -106,6 +108,24 @@ const DashboardLayout = ({children}) => {
 
 
     <Script src="/assets/js/app-logistics-dashboard.js"></Script>
+
+
+  
+    <Script src="/assets/vendor/libs/moment/moment.js"></Script>
+
+    <Script src="/assets/vendor/libs/select2/select2.js"></Script>
+    <Script  src="/assets/vendor/libs/@form-validation/popular.js"></Script>
+    <Script  src="/assets/vendor/libs/@form-validation/bootstrap5.js"></Script>
+    <Script  src="/assets/vendor/libs/@form-validation/auto-focus.js"></Script>
+    <Script  src="/assets/vendor/libs/cleavejs/cleave.js"></Script>
+    <Script  src="/assets/vendor/libs/cleavejs/cleave-phone.js"></Script>
+    
+
+ 
+  
+
+  
+    
 </>
     );
 };

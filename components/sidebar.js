@@ -42,230 +42,327 @@ const Sidebar = () => {
   
       <ul className="menu-inner py-1">
         <li className="menu-item active">
-          <a href="app-logistics-dashboard.html" className="menu-link">
+        <Link href="/dashboard/superadmin" legacyBehavior>
+          <a className="menu-link">
             <i className="menu-icon tf-icons ri-home-smile-line"></i>
             <div data-i18n="Dashboard">Dashboard</div>
           </a>
+          </Link>
         </li>
-  
+
         <li className="menu-header mt-5">
           <span className="menu-header-text" data-i18n="User Management">
             User Management
           </span>
         </li>
   
-        {/* Customers Menu */}
-        <li className={`menu-item ${activeMenu === 'customers' ? 'open' : ''}`}>
-          <a
-            onClick={() => toggleSubMenu('customers')}
-            className="menu-link menu-toggle"
-          >
-            <i className="menu-icon tf-icons ri-user-line"></i>
+        <li className={`menu-item ${activeMenu === 'marketers' ? 'open' : ''}`}>
+        <Link href="/dashboard/superadmin/customers/customers" legacyBehavior>
+          <a className="menu-link">
+          <i className="menu-icon tf-icons ri-user-line"></i>
             <div data-i18n="Customers">Customers</div>
           </a>
-          <ul className="menu-sub">
-            <li className="menu-item">
-              <a href="#" className="menu-link">
-                <div data-i18n="All Customers">All Customers</div>
-              </a>
-            </li>
-            <li className="menu-item">
-              <a href="#" className="menu-link">
-                <div data-i18n="Profile">Profile</div>
-              </a>
-            </li>
-          </ul>
-        </li>
-  
-  
-        {/* Marketers Menu */}
-        <li className={`menu-item ${activeMenu === 'marketers' ? 'open' : ''}`}>
-          <a
-            onClick={() => toggleSubMenu('marketers')}
-            className="menu-link menu-toggle"
-          >
-            <i className="menu-icon tf-icons ri-user-line"></i>
+          </Link>
+  </li>
+     
+  <li className={`menu-item ${activeMenu === 'marketers' ? 'open' : ''}`}>
+        <Link href="/dashboard/superadmin/marketers" legacyBehavior>
+          <a className="menu-link">
+          <i className="menu-icon tf-icons ri-user-line"></i>
             <div data-i18n="Marketers">Marketers</div>
           </a>
-          <ul className="menu-sub">
-            <li className="menu-item">
-              <a href="app-user-list.html" className="menu-link">
-                <div data-i18n="All Marketers">All Marketers</div>
-              </a>
-            </li>
-            <li className="menu-item">
-              <a href="app-user-view-account.html" className="menu-link">
-                <div data-i18n="Profile">Profile</div>
-              </a>
-            </li>
-          </ul>
-        </li>
+          </Link>
+  </li>
 
-        {/* Agents Menu */}
-        <li className={`menu-item ${activeMenu === 'agents' ? 'open' : ''}`}>
-          <a
-            onClick={() => toggleSubMenu('agents')}
-            className="menu-link menu-toggle"
-          >
-            <i className="menu-icon tf-icons ri-user-line"></i>
+    
+  <li className={`menu-item ${activeMenu === 'marketers' ? 'open' : ''}`}>
+        <Link href="/dashboard/superadmin/agents" legacyBehavior>
+          <a className="menu-link">
+          <i className="menu-icon tf-icons ri-user-line"></i>
             <div data-i18n="Agents">Agents</div>
           </a>
-          <ul className="menu-sub">
-            <li className="menu-item">
-              <a href="app-user-list.html" className="menu-link">
-                <div data-i18n="All Agents">All Agents</div>
-              </a>
-            </li>
-            <li className="menu-item">
-              <a href="#" className="menu-link">
-                <div data-i18n="Profile">Profile</div>
-              </a>
-            </li>
-          </ul>
-        </li>
+          </Link>
+  </li>
 
-        {/* Brokers Menu */}
-        <li className={`menu-item ${activeMenu === 'brokers' ? 'open' : ''}`}>
-          <a
-            onClick={() => toggleSubMenu('brokers')}
-            className="menu-link menu-toggle"
-          >
-            <i className="menu-icon tf-icons ri-user-line"></i>
-            <div data-i18n="Brokers">Brokers</div>
+     
+  <li className={`menu-item ${activeMenu === 'marketers' ? 'open' : ''}`}>
+        <Link href="/dashboard/superadmin/brokers" legacyBehavior>
+          <a className="menu-link">
+          <i className="menu-icon tf-icons ri-user-line"></i>
+            <div data-i18n="Broker">Broker</div>
           </a>
-          <ul className="menu-sub">
-            <li className="menu-item">
-              <a href="#" className="menu-link">
-                <div data-i18n="All Brokers">All Brokers</div>
-              </a>
-            </li>
-            <li className="menu-item">
-              <a href="#" className="menu-link">
-                <div data-i18n="Profile">Profile</div>
-              </a>
-            </li>
-          </ul>
-        </li>
+          </Link>
+  </li>
+
+
+       
+
         <li class="menu-header mt-5">
               <span class="menu-header-text" data-i18n="Policy Management">Product Management</span>
             </li>
         
             <li class="menu-item">
-              <a onClick={(e) => e.preventDefault()} class="menu-link">
-                <i class="menu-icon tf-icons ri-bill-line"></i>
-                <div data-i18n="Create Policy">Create Policy</div>
-              </a>
+            <Link href="/dashboard/superadmin/policies/allpolicies" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bill-line"></i>
+                    <div data-i18n="Create Policy">Create Policy</div>
+                  </a>
+                  </Link>
              
                 <li class="menu-item">
+                <Link href="/dashboard/superadmin/policies/managepolicy" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bill-line"></i>
                     <div data-i18n="Manage Policies">Manage Policies</div>
                   </a>
+                  </Link>
                 </li>
-                <li class="menu-item">
+               
+               
+            </li>
+
+
+            <li class="menu-header mt-5">
+              <span class="menu-header-text" data-i18n="Policy Management">Approvals</span>
+            </li>
+        
+            <li class="menu-item">
+            <Link href="/dashboard/superadmin/approvals/agents" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bill-line"></i>
-                    <div data-i18n="Buy Policy">Buy Policy</div>
+                    <div data-i18n="Create Policy">Approvals</div>
                   </a>
-                </li>
+                  </Link>
+             
+                
                
             </li>
 
        
+
+
+            <li class="menu-header mt-5">
+              <span class="menu-header-text" data-i18n="ReInsurance">ReInsurance</span>
+            </li>
+        
+            <li class="menu-item">
+            <Link href="/dashboard/superadmin/reinsurance" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bill-line"></i>
+                    <div data-i18n="Manage Reinsurance">Manage Reinsurance</div>
+                  </a>
+                  </Link>
+             
+               
+               
+            </li>
+
+
+
 			
 		
             <li class="menu-header mt-5">
               <span class="menu-header-text" data-i18n="Claim Management">Claim Management</span>
             </li>
-      
+
+            
             <li class="menu-item">
-              <a href="#" class="menu-link">
-                <i class="menu-icon tf-icons ri-bill-line"></i>
-                <div data-i18n="Claims">Claims</div>
-              </a>
-             
-                <li class="menu-item">
+                <Link href="/dashboard/superadmin/claims/allclaims" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bill-line"></i>
+                    <div data-i18n="Claims">Claims</div>
+                  </a>
+                  </Link>
+                </li>
+      
+                  <li class="menu-item">
+                <Link href="/dashboard/superadmin/claims/pendingclaims" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bill-line"></i>
                     <div data-i18n="Pending Claims">Pending Claims</div>
                   </a>
-                </li>
+                  </Link>
+             
+        
 				
 				   <li class="menu-item">
+           <Link href="/dashboard/superadmin/claims/processingclaims" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bill-line"></i>
                     <div data-i18n="Processing Claims">Processing Claims</div>
                   </a>
+                  </Link>
                 </li>
 				
 				<li class="menu-item">
+        <Link href="/dashboard/superadmin/claims/completedclaims" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bill-line"></i>
                     <div data-i18n="Completed Claims">Completed Claims</div>
                   </a>
+                  </Link>
                 </li>
 				
 				<li class="menu-item">
+        <Link href="/dashboard/superadmin/claims/declinedclaims" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bill-line"></i>
                     <div data-i18n="Declined Claims">Declined Claims</div>
                   </a>
+                  </Link>
                 </li>
                
                
             </li>
+
+
+
+            <li class="menu-header mt-5">
+              <span class="menu-header-text" data-i18n="Sales">Sales</span>
+            </li>
+        
+            <li class="menu-item">
+         
+             
+                <li class="menu-item">
+                <Link href="/dashboard/superadmin/invoices" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bill-line"></i>
+                    <div data-i18n="Invoices">Invoices</div>
+                  </a>
+                  </Link>
+                </li>
+
+                <li class="menu-item">
+                <Link href="/dashboard/superadmin/policies/managepolicy" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bill-line"></i>
+                    <div data-i18n="Credit Notes">Credit Notes</div>
+                  </a>
+                  </Link>
+                </li>
+               
+               
+            </li>
+
+
+
+            <li class="menu-header mt-5">
+              <span class="menu-header-text" data-i18n="Policy Management">Finance</span>
+            </li>
+        
+            <li class="menu-item">
+         
+             
+                <li class="menu-item">
+                <Link href="/dashboard/superadmin/finance" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bill-line"></i>
+                    <div data-i18n="dashboard">Dashboard</div>
+                  </a>
+                  </Link>
+                </li>
+
+                <li class="menu-item">
+                <Link href="/dashboard/superadmin/policies/managepolicy" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bill-line"></i>
+                    <div data-i18n="Credit Notes">Credit Notes</div>
+                  </a>
+                  </Link>
+                </li>
+               
+               
+            </li>
+
+
+            
+        
+
+
+
+
+
 
 
             <li class="menu-header mt-5">
               <span class="menu-header-text" data-i18n="Reports & Analytics">Reports & Analytics</span>
             </li>
             <li class="menu-item">
-              <a href="#" class="menu-link">
-              <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
-                <div data-i18n="Customers">Customers</div>
-              </a>
-            </li>
-            <li class="menu-item">
-              <a href="#" class="menu-link">
-              <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
-                <div data-i18n="Marketers">Marketers</div>
-              </a>
-            </li>
-            <li class="menu-item">
-              <a href="#" class="menu-link">
-              <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
-                <div data-i18n="Agents">Agents</div>
-              </a>
-            </li>
-            <li class="menu-item">
-              <a href="#" class="menu-link">
-                <i class="menu-icon tf-icons ri-map-2-line"></i>
-                <div data-i18n="Brokers">Brokers</div>
-              </a>
-            </li>
-            <li class="menu-item">
-              <a href="#" class="menu-link">
-                <i class="menu-icon tf-icons ri-map-2-line"></i>
-                <div data-i18n="Policies">Policies</div>
-              </a>
-            </li>
-			   <li class="menu-item">
-              <a href="#" class="menu-link">
-                <i class="menu-icon tf-icons ri-map-2-line"></i>
-                <div data-i18n="Claims">Claims</div>
-              </a>
-            </li>
+                <Link href="/dashboard/superadmin/reports/customers" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
+                    <div data-i18n="Buy Policy">Customers</div>
+                  </a>
+                  </Link>
+                </li>
+
+                <li class="menu-item">
+                <Link href="/dashboard/superadmin/reports/marketers" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
+                    <div data-i18n="Buy Policy">Marketers</div>
+                  </a>
+                  </Link>
+                </li>
+
+                <li class="menu-item">
+                <Link href="/dashboard/superadmin/reports/agents" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
+                    <div data-i18n="Buy Policy">Agents</div>
+                  </a>
+                  </Link>
+                </li>
+          
+                <li class="menu-item">
+                <Link href="/dashboard/superadmin/reports/brokers" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
+                    <div data-i18n="Buy Policy">Brokers</div>
+                  </a>
+                  </Link>
+                </li>
+            
+                <li class="menu-item">
+                <Link href="/dashboard/superadmin/reports/policy" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
+                    <div data-i18n="Buy Policy">Policies</div>
+                  </a>
+                  </Link>
+                </li>
+
+
+                <li class="menu-item">
+                <Link href="/dashboard/superadmin/reports/claims" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
+                    <div data-i18n="Buy Policy">Claims</div>
+                  </a>
+                  </Link>
+                </li>
+            
+       
+      
 
           
             <li class="menu-header mt-5">
               <span class="menu-header-text" data-i18n="Misc">Settings</span>
             </li>
-            <li class="menu-item">
-              <a href="#" target="_blank" class="menu-link">
-                <i class="menu-icon tf-icons ri-lifebuoy-line"></i>
+           
+
+            
+        <li className={`menu-item ${activeMenu === 'marketers' ? 'open' : ''}`}>
+        <Link href="/dashboard/superadmin/general/business" legacyBehavior>
+          <a className="menu-link">
+          <i class="menu-icon tf-icons ri-lifebuoy-line"></i>
                 <div data-i18n="Support">General</div>
-              </a>
-            </li>
+          </a>
+          </Link>
+  </li>
+          
+            
             <li class="menu-item">
               <a
                 href="#"

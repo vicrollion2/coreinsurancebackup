@@ -1,0 +1,396 @@
+import React, { useState, useEffect } from 'react';
+import DashboardLayout from '@components/layout';
+import SidebarNavigation from "@components/settings/navigation";
+import { fetchData, API_BASE_URL } from '@utils/api';
+import axios from 'axios';
+
+const CommissionSettings = () => {
+  const [isCreating, setIsCreating] = useState(false);
+  const [commissions, setCommissions] = useState([]);
+  const [isSaving, setIsSaving] = useState(false);
+  const [users, setUsers] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [isEditing, setIsEditing] = useState(false);
+const [editCommissionId, setEditCommissionId] = useState(null);
+
+
+const [commissionData, setCommissionData] = useState({
+  name: '',
+  type: 'product',
+  percentage: '',
+  description: '',
+  productId: '',
+  userId: '', // for when type is "user"
+});
+
+
+  useEffect(() => {
+    fetchCommissions();
+    fetchProducts();
+    fetchUsers(); 
+  }, []);
+
+  const fetchCommissions = async () => {
+    try {
+      const response = await fetchData('commissions/users');
+  
+      // Filter where user_id is null
+      const filtered = response.data.filter(item => item.user_id === null);
+  
+      console.log('Filtered commissions (user_id is null):', filtered);
+      setCommissions(filtered);
+    } catch (error) {
+      console.error("Error fetching commissions:", error);
+    }
+  };
+  
+  
+
+
+  const handleToggleCreateCommission = () => {
+    if (isEditing) {
+      setIsEditing(false);
+      setTimeout(() => {
+        setIsCreating(false);
+      }, 0); // delay to let editing reset first
+    } else {
+      setIsCreating((prev) => !prev);
+    }
+    setCommissionData({
+      name: '',
+      type: 'product',
+      percentage: '',
+      description: '',
+      productId: '',   // Ensure these are reset
+      userId: '',       // Reset userId as well
+    });
+  };
+
+  const fetchUsers = async () => {
+    try {
+      const response = await fetchData('staff'); // replace with your actual endpoint
+      console.log('Staff fetched successfully:', response); // Log the response
+      setUsers(response);
+    } catch (error) {
+      console.error('Error fetching users:', error); // Log the error if there's an issue
+    }
+  };
+  
+
+
+  const fetchProducts = async () => {
+    try {
+      const response = await fetchData('products'); // replace with your actual endpoint
+      console.log('Products fetched successfully:', response);
+  
+      // Filter to get the main products (where parent_id is null)
+      const mainProducts = response.filter(product => product.parent_id === null);
+  
+      // For each main product, fetch the children (products where parent_id matches the main product's id)
+      const productsWithChildren = mainProducts.map(mainProduct => {
+        const children = response.filter(product => product.parent_id === mainProduct.id);
+        return {
+          mainProduct,
+          children
+        };
+      });
+  
+      console.log('Main products with their children:', productsWithChildren);
+  
+      // Update the state with the main products and their respective children
+      setProducts(productsWithChildren);
+    } catch (error) {
+      console.error('Error fetching products:', error);
+    }
+  };
+  
+  
+  
+  
+
+  const handleSaveCommission = async (e) => {
+    e.preventDefault();
+    setIsSaving(true);
+  
+    const token = localStorage.getItem('token');
+  
+    const data = {
+      name: commissionData.name,
+      type: commissionData.userType,
+      commission_rate: commissionData.percentage,
+      description: commissionData.description,
+      product_id: commissionData.productId,
+      user_id: commissionData.userId,
+    };
+  
+    try {
+      let response;
+  
+      if (isEditing) {
+        // Updating existing commission
+        response = await axios.put(
+          `${API_BASE_URL}/commissions/users/${commissionData.id}`, // assumes you store ID in commissionData
+          data,
+          {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+            },
+          }
+        );
+  
+        await fetchCommissions(); // refresh with updated data from server
+  
+      } else {
+        // Creating new commission
+        response = await axios.post(
+          `${API_BASE_URL}/commissions/users`,
+          data,
+          {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+            },
+          }
+        );
+  
+        await fetchCommissions(); // refresh with updated data from server
+
+      }
+  
+      // Reset state after saving
+      setIsCreating(false);
+      setIsEditing(false);
+      setCommissionData({
+        name: '',
+        type: 'product',
+        percentage: '',
+        description: '',
+        productId: '',
+        userId: '',
+        id: '', // optional, in case you store it
+      });
+  
+    } catch (error) {
+      console.error("Error saving commission:", error);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+  
+
+  return (
+    <DashboardLayout>
+      <div className="container-xxl flex-grow-1 container-p-y">
+        <div className="row gx-6">
+          <SidebarNavigation />
+          <div className="col-12 col-lg-8 pt-6 pt-lg-0">
+            <div className="card mb-6">
+              <div className="card-body">
+                {!(isCreating || isEditing)  ? (
+                  <>
+                    <div className="d-flex justify-content-between mb-4">
+                      <h5 className="card-title">{isEditing ? "Edit Commission" : "Create Commission"}</h5>
+                      <button className="btn btn-primary" onClick={handleToggleCreateCommission}>
+                        Add Product Commission
+                      </button>
+                    </div>
+                    <div className="table-responsive border rounded-4">
+                      <table className="table">
+                        <thead>
+                          <tr>
+                            <th>Name</th>
+                            <th>Product</th>
+                            <th>Type</th>
+                            <th>Percentage</th>
+                            <th>Description</th>
+                            <th className="text-center">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {commissions.length > 0 ? (
+                            commissions.map((item, index) => (
+                              <tr key={index}>
+                                <td>{item.name}</td>
+                                <td>{item.product?.name || 'N/A'}</td>
+                                <td>
+  {item.user_id && item.user && item.user.role
+    ? `${item.user.role.name} (${item.user.firstname} ${item.user.lastname})`
+    : item.type}
+</td>
+                                <td>{item.commission_rate}%</td>
+                                <td>{item.description}</td>
+                                <td className="actions-btns text-center">
+                                <button
+  className="btn btn-sm btn-outline-primary"
+  onClick={() => {
+    setCommissionData({
+      id: item.id,
+      name: item.name,
+      type: item.user_id ? 'user' : 'product', // Set type to user or product based on user_id
+      percentage: item.commission_rate,
+      description: item.description,
+      productId: item.product_id || '',
+      userId: item.user_id || '', // Ensure userId is passed correctly
+      userType: item.type === 'product' ? item.type : item.type, // Set userType only for product commissions
+    });
+ 
+    setIsEditing(true);
+    setIsCreating(false); // Reset creating state if editing
+  }}
+>
+  Edit
+</button>
+
+
+
+                                  <button className="btn btn-sm btn-outline-danger ml-2">Delete</button>
+                                </td>
+                              </tr>
+                            ))
+                          ) : (
+                            <tr>
+                              <td colSpan="5" className="text-center">No commission settings found</td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                  <div className="d-flex justify-content-between mb-4">
+  <h5 className="card-title">Create Product Commission</h5>
+  <button className="btn btn-outline-secondary" onClick={handleToggleCreateCommission}>
+    View Commissions
+  </button>
+</div>
+
+<form onSubmit={handleSaveCommission} className="create-commission-form">
+  <div className="form-row mb-4">
+    <div className="form-group col-md-6 mb-4">
+      <label htmlFor="commissionName">Name</label>
+      <input
+        type="text"
+        className="form-control"
+        id="commissionName"
+        value={commissionData.name}
+        onChange={(e) => setCommissionData({ ...commissionData, name: e.target.value })}
+        required
+      />
+    </div>
+    <div className="form-group col-md-6 mb-4">
+      <label htmlFor="commissionType">Type</label>
+      <select
+        className="form-control"
+        id="commissionType"
+        value={commissionData.type}
+        onChange={(e) => setCommissionData({ ...commissionData, type: e.target.value })}
+      >
+        <option value="product">Product Commission</option>
+      </select>
+    </div>
+  </div>
+
+  {commissionData.type === 'product' && (
+    <div className="form-row mb-4">
+      <div className="form-group col-md-6">
+        <label htmlFor="productSelect">Product</label>
+        <select
+          className="form-control"
+          id="productSelect"
+          value={commissionData.productId}
+          onChange={(e) => setCommissionData({ ...commissionData, productId: e.target.value })}
+        >
+          <option value="">Select Product</option>
+
+          {products.map(({ mainProduct, children }) => (
+            <>
+              <option disabled style={{ fontWeight: 'bold' }}>
+                {mainProduct.name}
+              </option>
+              {children.map((child) => (
+                <option key={child.id} value={child.id}>
+                  {child.name}
+                </option>
+              ))}
+            </>
+          ))}
+        </select>
+      </div>
+
+      <div className="form-group col-md-6 mt-4">
+        <label htmlFor="userTypeSelect">User Type</label>
+        <select
+          className="form-control"
+          id="userTypeSelect"
+          value={commissionData.userType}
+          onChange={(e) => setCommissionData({ ...commissionData, userType: e.target.value })}
+        >
+          <option value="">Select User Type</option>
+          <option value="agent">Agent</option>
+          <option value="broker">Broker</option>
+          <option value="staff">Staff</option>
+        </select>
+      </div>
+    </div>
+  )}
+
+  <div className="form-row mb-4">
+    <div className="form-group col-md-6">
+      <label htmlFor="percentage">Percentage (%)</label>
+      <input
+        type="number"
+        className="form-control"
+        id="percentage"
+        value={commissionData.percentage}
+        onChange={(e) => setCommissionData({ ...commissionData, percentage: e.target.value })}
+        required
+        min="0"
+        max="100"
+      />
+    </div>
+    <div className="form-group col-md-6 mt-4">
+      <label htmlFor="description">Description</label>
+      <textarea
+        className="form-control"
+        id="description"
+        value={commissionData.description}
+        onChange={(e) => setCommissionData({ ...commissionData, description: e.target.value })}
+      />
+    </div>
+  </div>
+
+  <div className="form-row mb-4">
+    <div className="col-md-12 text-right">
+      <button
+        type="submit"
+        className="btn btn-primary"
+        disabled={isSaving}
+        style={{ opacity: isSaving ? 0.6 : 1 }}
+      >
+        {isSaving ? (
+          <>
+            <span className="spinner-border spinner-border-sm mr-2"></span>
+            Saving...
+          </>
+        ) : (
+          "Save Commission"
+        )}
+      </button>
+    </div>
+  </div>
+</form>
+
+
+
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </DashboardLayout>
+  );
+};
+
+export default CommissionSettings;

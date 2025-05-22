@@ -1,7 +1,21 @@
+'use client';
+
 import Image from "next/image";
 import styles from "./page.module.css";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation"; 
 
 export default function Home() {
+
+  const router = useRouter(); // Access the router to navigate
+
+  useEffect(() => {
+    // Automatically redirect to the login page
+    router.push("/auth/login");
+  }, [router]); // Run this effect only once when the component mounts
+
+
+  
   return (
     <div className={styles.page}>
       <main className={styles.main}>
