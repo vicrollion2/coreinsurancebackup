@@ -384,7 +384,7 @@ const Index = () => {
                           </button>
                           <p className="mb-0">
                             Add new role,<br />
-                            if it doesn't exist
+                            if it doesn&apos;t exist
                           </p>
                         </div>
                       </div>
