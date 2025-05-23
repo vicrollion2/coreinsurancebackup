@@ -9,7 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
-    "antd": "^5.22.7",
+    "antd": "^5.25.2",
     "axios": "^1.8.1",
     "coreinsurance": "file:",
     "js-cookie": "^3.0.5",
