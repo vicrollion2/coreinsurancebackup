@@ -8,6 +8,7 @@ import { BarChart, Bar, PieChart, Pie, Cell,  XAxis, YAxis, Tooltip, Legend, Res
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { FaCircle } from 'react-icons/fa';
+import Image from 'next/image';
 
 import { fetchData, API_BASE_URL } from "@utils/api";
 import { formatAmount } from '@components/formatAmount'; 
@@ -506,7 +507,7 @@ useEffect(() => {
             </div>
             <div className="col-6 text-end d-flex align-items-end">
               <div className="card-body pb-0 pt-7">
-                <img src="/assets/img/illustrations/card-ratings-illustration.png" alt="Ratings" className="img-fluid" width="95" />
+                <Image src="/assets/img/illustrations/card-ratings-illustration.png" alt="Ratings" className="img-fluid" width="95" />
               </div>
             </div>
           </div>
@@ -549,7 +550,7 @@ useEffect(() => {
             </div>
             <div className="col-6 text-end d-flex align-items-end">
               <div className="card-body pb-0 pt-7">
-                <img src="/assets/img/illustrations/card-session-illustration.png" alt="Ratings" className="img-fluid" width="81" />
+                <Image src="/assets/img/illustrations/card-session-illustration.png" alt="Ratings" className="img-fluid" width="81" />
               </div>
             </div>
           </div>

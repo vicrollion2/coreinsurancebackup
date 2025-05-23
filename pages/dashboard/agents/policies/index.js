@@ -4,6 +4,7 @@ import Link from "next/link";
 import { fetchData } from '@utils/api';
 import { getIsAgent, getIsApproved } from '@utils/auth'; // Import the helper function
 import { FaExclamationTriangle } from 'react-icons/fa'; // Import the warning icon
+import Image from 'next/image';
 
 const DefaultImage = 'https://asseco.com/files/public/_processed_/csm_insurance_952d181a9a.png';
 
@@ -103,7 +104,7 @@ const PoliciesPage = () => {
                                                 <div className="card h-100 shadow-sm border">
                                                     <div className="card-body d-flex flex-column">
                                                         <div className="rounded-top overflow-hidden mb-3" style={{ height: '150px', backgroundColor: '#f8f9fa', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                                                            <img
+                                                            <Image
                                                                 src={subCategory.image || DefaultImage}
                                                                 alt={subCategory.name}
                                                                 className="img-fluid object-fit-cover w-100 h-100"

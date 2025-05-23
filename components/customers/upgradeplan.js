@@ -55,7 +55,7 @@ const UpgradePlanModal = () => {
               </div>
               <hr className="my-1" />
               <div className="modal-body pb-md-0 px-0">
-                <p className="mb-1">User's current plan is standard plan</p>
+                <p className="mb-1">User&apos;s current plan is standard plan</p>
                 <div className="d-flex justify-content-between align-items-center flex-wrap">
                   <div className="d-flex justify-content-center me-2 mt-4">
                     <sup className="h5 pricing-currency mt-5 mb-0 me-1 text-primary">$</sup>

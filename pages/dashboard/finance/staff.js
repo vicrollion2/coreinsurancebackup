@@ -1,5 +1,6 @@
 import DashboardFinance from '@components/layoutfinance'; // Adjust the path if necessary
 import Link from 'next/link';
+import Image from 'next/image';
 
 const Index = () => {
 
@@ -27,7 +28,7 @@ const Index = () => {
                             data-bs-placement="top"
                             title="Vinnie Mostowy"
                             className="avatar pull-up">
-                            <img className="rounded-circle" src="assets/img/avatars/5.png" alt="Avatar" />
+                            <Image className="rounded-circle" src="assets/img/avatars/5.png" alt="Avatar" />
                           </li>
                           <li
                             data-bs-toggle="tooltip"
@@ -35,7 +36,7 @@ const Index = () => {
                             data-bs-placement="top"
                             title="Allen Rieske"
                             className="avatar pull-up">
-                            <img className="rounded-circle" src="/assets/img/avatars/12.png" alt="Avatar" />
+                            <Image className="rounded-circle" src="/assets/img/avatars/12.png" alt="Avatar" />
                           </li>
                           <li
                             data-bs-toggle="tooltip"
@@ -43,7 +44,7 @@ const Index = () => {
                             data-bs-placement="top"
                             title="Julee Rossignol"
                             className="avatar pull-up">
-                            <img className="rounded-circle" src="/assets/img/avatars/6.png" alt="Avatar" />
+                            <Image className="rounded-circle" src="/assets/img/avatars/6.png" alt="Avatar" />
                           </li>
                           <li className="avatar">
                             <span
@@ -84,7 +85,7 @@ const Index = () => {
                             data-bs-placement="top"
                             title="Jimmy Ressula"
                             className="avatar pull-up">
-                            <img className="rounded-circle" src="/assets/img/avatars/4.png" alt="Avatar" />
+                            <Image className="rounded-circle" src="/assets/img/avatars/4.png" alt="Avatar" />
                           </li>
                           <li
                             data-bs-toggle="tooltip"
@@ -92,7 +93,7 @@ const Index = () => {
                             data-bs-placement="top"
                             title="John Doe"
                             className="avatar pull-up">
-                            <img className="rounded-circle" src="/assets/img/avatars/1.png" alt="Avatar" />
+                            <Image className="rounded-circle" src="/assets/img/avatars/1.png" alt="Avatar" />
                           </li>
                           <li
                             data-bs-toggle="tooltip"
@@ -100,7 +101,7 @@ const Index = () => {
                             data-bs-placement="top"
                             title="Kristi Lawker"
                             className="avatar pull-up">
-                            <img className="rounded-circle" src="/assets/img/avatars/2.png" alt="Avatar" />
+                            <Image className="rounded-circle" src="/assets/img/avatars/2.png" alt="Avatar" />
                           </li>
                           <li className="avatar">
                             <span
@@ -141,7 +142,7 @@ const Index = () => {
                             data-bs-placement="top"
                             title="Andrew Tye"
                             className="avatar pull-up">
-                            <img className="rounded-circle" src="/assets/img/avatars/6.png" alt="Avatar" />
+                            <Image className="rounded-circle" src="/assets/img/avatars/6.png" alt="Avatar" />
                           </li>
                           <li
                             data-bs-toggle="tooltip"
@@ -149,7 +150,7 @@ const Index = () => {
                             data-bs-placement="top"
                             title="Rishi Swaat"
                             className="avatar pull-up">
-                            <img className="rounded-circle" src="/assets/img/avatars/9.png" alt="Avatar" />
+                            <Image className="rounded-circle" src="/assets/img/avatars/9.png" alt="Avatar" />
                           </li>
                           <li
                             data-bs-toggle="tooltip"
@@ -157,7 +158,7 @@ const Index = () => {
                             data-bs-placement="top"
                             title="Rossie Kim"
                             className="avatar pull-up">
-                            <img className="rounded-circle" src="/assets/img/avatars/12.png" alt="Avatar" />
+                            <Image className="rounded-circle" src="/assets/img/avatars/12.png" alt="Avatar" />
                           </li>
                           <li className="avatar">
                             <span
@@ -198,7 +199,7 @@ const Index = () => {
                             data-bs-placement="top"
                             title="Kim Karlos"
                             className="avatar pull-up">
-                            <img className="rounded-circle" src="/assets/img/avatars/3.png" alt="Avatar" />
+                            <Image className="rounded-circle" src="/assets/img/avatars/3.png" alt="Avatar" />
                           </li>
                           <li
                             data-bs-toggle="tooltip"
@@ -206,7 +207,7 @@ const Index = () => {
                             data-bs-placement="top"
                             title="Katy Turner"
                             className="avatar pull-up">
-                            <img className="rounded-circle" src="/assets/img/avatars/9.png" alt="Avatar" />
+                            <Image className="rounded-circle" src="/assets/img/avatars/9.png" alt="Avatar" />
                           </li>
                           <li
                             data-bs-toggle="tooltip"
@@ -214,7 +215,7 @@ const Index = () => {
                             data-bs-placement="top"
                             title="Peter Adward"
                             className="avatar pull-up">
-                            <img className="rounded-circle" src="/assets/img/avatars/15.png" alt="Avatar" />
+                            <Image className="rounded-circle" src="/assets/img/avatars/15.png" alt="Avatar" />
                           </li>
                           <li className="avatar">
                             <span
@@ -255,7 +256,7 @@ const Index = () => {
                             data-bs-placement="top"
                             title="Kim Merchent"
                             className="avatar pull-up">
-                            <img className="rounded-circle" src="/assets/img/avatars/10.png" alt="Avatar" />
+                            <Image className="rounded-circle" src="/assets/img/avatars/10.png" alt="Avatar" />
                           </li>
                           <li
                             data-bs-toggle="tooltip"
@@ -263,7 +264,7 @@ const Index = () => {
                             data-bs-placement="top"
                             title="Sam D'souza"
                             className="avatar pull-up">
-                            <img className="rounded-circle" src="/assets/img/avatars/13.png" alt="Avatar" />
+                            <Image className="rounded-circle" src="/assets/img/avatars/13.png" alt="Avatar" />
                           </li>
                           <li
                             data-bs-toggle="tooltip"
@@ -271,7 +272,7 @@ const Index = () => {
                             data-bs-placement="top"
                             title="Nurvi Karlos"
                             className="avatar pull-up">
-                            <img className="rounded-circle" src="/assets/img/avatars/15.png" alt="Avatar" />
+                            <Image className="rounded-circle" src="/assets/img/avatars/15.png" alt="Avatar" />
                           </li>
                           <li className="avatar">
                             <span
@@ -315,7 +316,7 @@ const Index = () => {
                             data-bs-placement="top"
                             title="Kim Merchent"
                             className="avatar pull-up">
-                            <img className="rounded-circle" src="/assets/img/avatars/10.png" alt="Avatar" />
+                            <Image className="rounded-circle" src="/assets/img/avatars/10.png" alt="Avatar" />
                           </li>
                           <li
                             data-bs-toggle="tooltip"
@@ -323,7 +324,7 @@ const Index = () => {
                             data-bs-placement="top"
                             title="Sam D'souza"
                             className="avatar pull-up">
-                            <img className="rounded-circle" src="/assets/img/avatars/13.png" alt="Avatar" />
+                            <Image className="rounded-circle" src="/assets/img/avatars/13.png" alt="Avatar" />
                           </li>
                           <li
                             data-bs-toggle="tooltip"
@@ -331,7 +332,7 @@ const Index = () => {
                             data-bs-placement="top"
                             title="Nurvi Karlos"
                             className="avatar pull-up">
-                            <img className="rounded-circle" src="/assets/img/avatars/15.png" alt="Avatar" />
+                            <Image className="rounded-circle" src="/assets/img/avatars/15.png" alt="Avatar" />
                           </li>
                           <li className="avatar">
                             <span
@@ -367,7 +368,7 @@ const Index = () => {
                     <div className="row h-100">
                       <div className="col-5">
                         <div className="d-flex align-items-end h-100 justify-content-center">
-                          <img
+                          <Image
                             src="/assets/img/illustrations/add-new-role-illustration.png"
                             className="img-fluid"
                             alt="Image"
@@ -384,7 +385,7 @@ const Index = () => {
                           </button>
                           <p className="mb-0">
                             Add new role,<br />
-                            if it doesn't exist
+                            if it doesn&apost exist
                           </p>
                         </div>
                       </div>

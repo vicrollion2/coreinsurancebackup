@@ -527,7 +527,7 @@ const ProductPage = () => {
               </button>
             </div>
           ) : (
-            <p>No policy details available. Click "Add" to enter details.</p>
+            <p>No policy details available. Click Add to enter details.</p>
           )}
        
   </div>

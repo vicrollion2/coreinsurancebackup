@@ -57,7 +57,7 @@ const RolesAndUsers = ({ departmentName, listTitle }) => {
       <div className="container-xxl flex-grow-1 container-p-y">
         <h2>{departmentName} Department</h2>
         <h4 className="mt-6 mb-1">{listTitle}</h4>
-        <p className="mb-8">Find all of your department's roles and associated users below.</p>
+        <p className="mb-8">Find all of your department&apos;s roles and associated users below.</p>
         <div className="row g-6">
           {roles.map((role, index) => (
             <RoleCard
