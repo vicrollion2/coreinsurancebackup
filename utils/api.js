@@ -2,12 +2,7 @@ export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 export const API_DOCUMENT_URL = process.env.NEXT_PUBLIC_API_BASE_URL_DOCUMENT;
 
-/**
- * Helper function to fetch data from the API with authentication
- * @param {string} endpoint - The API endpoint to fetch
- * @param {Object} options - Additional fetch options (optional)
- * @returns {Promise<any>} - The response data
- */
+
 export const fetchData = async (endpoint, options = {}) => {
   try {
     // Get the token from localStorage
