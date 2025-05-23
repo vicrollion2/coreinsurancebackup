@@ -107,6 +107,7 @@ const PoliciesPage = () => {
                                                             <Image
                                                                 src={subCategory.image || DefaultImage}
                                                                 alt={subCategory.name}
+                                                                fill
                                                                 className="img-fluid object-fit-cover w-100 h-100"
                                                                 onError={(e) => { e.target.src = DefaultImage; }}
                                                             />
