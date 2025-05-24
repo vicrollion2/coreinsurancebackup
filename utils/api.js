@@ -6,6 +6,7 @@ export const API_DOCUMENT_URL = process.env.NEXT_PUBLIC_API_BASE_URL_DOCUMENT;
 export const fetchData = async (endpoint, options = {}) => {
   try {
     // Get the token from localStorage
+    //not easy mehn
     const token = localStorage.getItem('token');
 
     // Default headers with Authorization if token exists
