@@ -61,7 +61,7 @@ export const login = async (email, password, router) => {
             const department = response.data.department.trim().toLowerCase();
             const roleId = user.role_id;
             const isAgent = role === 'Agents';
-            const isApproved = user.agent ? user.agent.approved === 1 : false; // Check if agent and if approved is 1
+            const isApproved = user.agent ? user.agent.approved === "1" : false; // Check if agent and if approved is 1
             const hasLicense = user.agent ? !!user.agent.has_license : false; // Check if agent and if has_license is truthy (1 or true)
 
             localStorage.setItem('isAgent', JSON.stringify(isAgent));
