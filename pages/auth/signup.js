@@ -1,91 +1,145 @@
 import AuthLayout from '@components/AuthLayout';
-import { useState } from 'react';
-import Modal from '@components/modal'; // assuming same modal can be reused
+import Link from 'next/link';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
-import formDataStore from '@components/formStore'; // Import your formDataStore
+import { fetchData, API_BASE_URL } from '@utils/api';// Import the helper function
+import Modal from '@components/modal';
 import axios from 'axios';
-import { API_BASE_URL } from '@utils/api'; // Assuming you have this defined
 
-const GuarantorPage = () => {
+const SignupPage = () => {
   const router = useRouter();
-  const [showRequirements, setShowRequirements] = useState(false);
+
+  const [departments, setDepartments] = useState([]);
+  const [expandedDepartment, setExpandedDepartment] = useState(null); // Track expanded department
+  const [underwriterTypes, setUnderwriterTypes] = useState([]);
+  const [department, setDepartment] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [formData, setFormData] = useState({
+    firstName: '',
+    lastName: '',
+    phone: '',
+    email: '',
+    department: '',
+    subunit: '',
+    password: '',
+    confirmPassword: '',
+   
+  });
+  
+
   const [modalState, setModalState] = useState({
     showModal: false,
     isSuccess: false,
     message: '',
   });
-  const [formData, setFormData] = useState({
-    guarantorPhoto: null,
-    workIdCard: null,
-    idDocument: null,
-    utilityBill: null,
-    homeAddress: '',
-  });
+
+  // Fetch Departments
+  // Fetch Departments
+  useEffect(() => {
+
+    console.log('BASE:', process.env.NEXT_PUBLIC_API_BASE_URL);
+
+    
+    const fetchDepartments = async () => {
+      try {
+        const data = await fetchData('departments'); // Fetch from API
+        if (data) {
+          setDepartments(data); // Store departments
+        }
+      } catch (error) {
+        console.error('Error fetching departments:', error);
+      }
+    };
+
+    fetchDepartments();
+  }, []);
+
+  const handleDepartmentClick = (deptId) => {
+    setExpandedDepartment(expandedDepartment === deptId ? null : deptId);
+  };
+
+ 
+
+  const handleDepartmentChange = (e) => {
+    const selectedDepartment = e.target.value;
+    setDepartment(selectedDepartment);
+    setFormData((prevData) => ({
+      ...prevData,
+      department: selectedDepartment,
+      subunit: '', // Reset subunit when department changes
+    }));
+  };
+  
 
   const handleInputChange = (e) => {
-    const { name, type, files, value } = e.target;
-    if (type === 'file') {
-      setFormData((prev) => ({
-        ...prev,
-        [name]: files[0],
-      }));
-    } else {
-      setFormData((prev) => ({
-        ...prev,
-        [name]: value,
-      }));
-    }
+    const { name, value } = e.target;
+    setFormData((prevData) => ({
+      ...prevData,
+      [name]: value,
+    }));
   };
+
+  const handleSubunitChange = (e) => {
+    const selectedSubunit = e.target.value;
+    setFormData((prevData) => ({
+      ...prevData,
+      subunit: selectedSubunit,
+    }));
+  };
+  
+
+
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setIsLoading(true);
+    setIsLoading(true); // Set loading state to true
 
-    // Retrieve all data from the store
-    const allFormData = formDataStore.getAllData();
-
-    // Add the guarantor's data from the current form
     const requestData = {
-      ...allFormData,
-      guarantorPhoto: formData.guarantorPhoto,
-      workIdCard: formData.workIdCard,
-      idDocument: formData.idDocument,
-      guarantorUtilityBill: formData.utilityBill, // Renamed to avoid conflict
-      guarantorHomeAddress: formData.homeAddress, // Renamed to avoid conflict
+      firstName: formData.firstName,
+      lastName: formData.lastName,
+      phone: formData.phone,
+      email: formData.email,
+      department: Number(formData.department),
+      subunit_id: formData.subunit ? Number(formData.subunit) : null,
+      password: formData.password,
+      password_confirmation: formData.confirmPassword,
     };
 
-    console.log('Request Data to send:', requestData);
+    console.log('Request Data:', requestData);
 
     try {
-      const response = await axios.post(`${API_BASE_URL}/agentsignup`, requestData, {
-        headers: { 'Content-Type': 'application/json' },
-      });
-
-      console.log('API Response:', response.data);
-
-      if (response.data.success) {
-        // Clear the form store on successful submission
-        formDataStore.clear();
-        router.push('/auth/success');
-      } else {
-        setModalState({
-          showModal: true,
-          isSuccess: false,
-          message: response.data.message || 'Signup failed. Please try again.',
+        const response = await axios.post(`${API_BASE_URL}/signup`, requestData, {
+            headers: { 'Content-Type': 'application/json' },
         });
-      }
+
+        console.log("Full Response:", response); // Debugging response
+
+        // Ensure response is successful
+        if (response?.status === 201 && response?.data?.success) { 
+            console.log("✅ Registration successful, showing modal...");
+
+            router.push('/auth/success');
+
+        } else {
+            console.log("❌ Unexpected response format", response);
+            throw new Error('Unexpected response from server.');
+        }
+
     } catch (error) {
-      console.error('API Error:', error);
-      setModalState({
-        showModal: true,
-        isSuccess: false,
-        message: 'An error occurred during signup. Please check your connection and try again.',
-      });
+        console.error('❌ Signup Error:', error.response || error);
+
+        setModalState({
+            showModal: true,
+            isSuccess: false,
+            message: error.response?.data?.message || 'An error occurred. Please try again.',
+        });
+
     } finally {
-      setIsLoading(false);
+        setIsLoading(false); // Reset loading state
     }
-  };
+};
+
+  
 
   const closeModal = () => {
     setModalState({
@@ -97,125 +151,198 @@ const GuarantorPage = () => {
 
   return (
     <AuthLayout
-      title="Guarantor Information"
-      subtitle="Provide your guarantor's details"
-      page="guarantor"
+      title="Register - Standard Alliance Insurance"
+      subtitle="Sign in to your account"
+      page="signup"
     >
-
-      <div className="container d-flex justify-content-center align-items-center min-vh-100">
-        <div className="w-100" style={{ maxWidth: '600px' }}>
-        <div className="d-flex align-items-center mb-4">
+      {/* Back Button */}
+      <div className="d-flex align-items-center mb-4">
         <button
           className="btn btn-outline-primary"
           onClick={() => router.back()}
-          style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom:'25px' }}
+          style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '-250px' }}
         >
           <i className="fa fa-arrow-left"></i>
           Back
         </button>
       </div>
-          <h4 className="mb-1 text-center">Guarantor Details</h4>
 
-          {/* View Requirements Link */}
-          <p className="text-center mb-4">
-            <a href="#" onClick={() => setShowRequirements(true)}>
-              Click to View Guarantor Requirements
-            </a>
-          </p>
+      <div className="container d-flex justify-content-center align-items-center min-vh-100">
+        <div className="w-100" style={{ maxWidth: '600px' }}>
+          <h4 className="mb-1 text-center">Your journey begins here!</h4>
+          <p className="mb-5 text-center">Kindly register your information.</p>
 
-          {/* Form */}
-          <form onSubmit={handleSubmit} style={{ marginTop: '35px' }}>
-
-            <div className="mb-3">
-              <label>Passport Photograph of Guarantor</label>
-              <input type="file" className="form-control mt-2" name="guarantorPhoto" accept="image/*" required onChange={handleInputChange} />
+          <form id="formAuthentication" className="mb-5 pt-5" onSubmit={handleSubmit}>
+            {/* First Name and Last Name */}
+            <div className="row g-3 mb-4">
+              <div className="col-12 col-md-6">
+                <div className="form-floating form-floating-outline">
+                  <input
+                    type="text"
+                    className="form-control"
+                    id="firstName"
+                    name="firstName"
+                    value={formData.firstName}
+                    onChange={handleInputChange}
+                    placeholder="Enter your first name"
+                    required
+                  />
+                  <label htmlFor="firstName">First Name</label>
+                </div>
+              </div>
+              <div className="col-12 col-md-6">
+                <div className="form-floating form-floating-outline">
+                  <input
+                    type="text"
+                    className="form-control"
+                    id="lastName"
+                    name="lastName"
+                    value={formData.lastName}
+                   onChange={handleInputChange}
+                    placeholder="Enter your last name"
+                    required
+                  />
+                  <label htmlFor="lastName">Last Name</label>
+                </div>
+              </div>
             </div>
 
-            <div className="mb-3">
-              <label>Photocopy of Work Identity Card</label>
-              <input type="file" className="form-control mt-2" name="workIdCard" accept=".pdf,image/*" required onChange={handleInputChange} />
+            {/* Phone Number and Email */}
+            <div className="row g-3 mb-4">
+              <div className="col-12 col-md-6">
+                <div className="form-floating form-floating-outline">
+                  <input
+                    type="tel"
+                    className="form-control"
+                    id="phone"
+                    name="phone"
+                    value={formData.phone}
+                   onChange={handleInputChange}
+                    placeholder="Enter your phone number"
+                    required
+                  />
+                  <label htmlFor="phone">Phone Number</label>
+                </div>
+              </div>
+              <div className="col-12 col-md-6">
+                <div className="form-floating form-floating-outline">
+                  <input
+                    type="email"
+                    className="form-control"
+                    id="email"
+                    name="email"
+                    value={formData.email}
+                   onChange={handleInputChange}
+                    placeholder="Enter your email"
+                    required
+                  />
+                  <label htmlFor="email">Email Address</label>
+                </div>
+              </div>
             </div>
 
-            <div className="mb-3">
-              <label>Driver’s License / National ID Card / International Passport</label>
-              <input type="file" className="form-control mt-2" name="idDocument" accept=".pdf,image/*" required onChange={handleInputChange} />
+            {/* Department Dropdown */}
+<div className="mb-4">
+
+  <select
+    id="department"
+    name="department"
+    className="form-control"
+    value={department}
+    onChange={handleDepartmentChange}
+    required
+  >
+    <option value="">Choose a Department</option>
+    {departments.map((dept) => (
+      <option key={dept.id} value={dept.id}>
+        {dept.department_name}
+      </option>
+    ))}
+  </select>
+</div>
+
+{/* Subunit Dropdown (conditionally shown) */}
+{department && departments.find(d => d.id == department)?.subunits?.length > 0 && (
+  <div className="mb-4">
+    
+  <select
+  id="subunit"
+  name="subunit"
+  className="form-control"
+  value={formData.subunit}
+  onChange={handleSubunitChange} // Use new handler
+  required
+>
+  <option value="">Choose a Subunit</option>
+  {departments.find(d => d.id == department)?.subunits.map((sub) => (
+    <option key={sub.id} value={sub.id}>
+      {sub.subunit_name}
+    </option>
+  ))}
+</select>
+  </div>
+)}
+
+            {/* Password */}
+            <div className="mb-4">
+              <div className="form-password-toggle">
+                <div className="input-group input-group-merge">
+                  <div className="form-floating form-floating-outline">
+                    <input
+                      type="password"
+                      id="password"
+                      className="form-control"
+                      name="password"
+                      placeholder="Password"
+                      value={formData.password}
+                   onChange={handleInputChange}
+                      required
+                    />
+                    <label htmlFor="password">Password</label>
+                  </div>
+                  <span className="input-group-text cursor-pointer">
+                    <i className="ri-eye-off-line"></i>
+                  </span>
+                </div>
+              </div>
             </div>
 
-            <div className="mb-3">
-              <label>Most Recent Utility Bill</label>
-              <input type="file" className="form-control mt-2" name="utilityBill" accept=".pdf,image/*" required onChange={handleInputChange} />
+            {/* Confirm Password */}
+            <div className="mb-4">
+              <div className="form-password-toggle">
+                <div className="input-group input-group-merge">
+                  <div className="form-floating form-floating-outline">
+                    <input
+                      type="password"
+                      id="confirmPassword"
+                      className="form-control"
+                      name="confirmPassword"
+                      placeholder="Confirm Password"
+                      value={formData.confpassword}
+                   onChange={handleInputChange}
+                      required
+                    />
+                    <label htmlFor="confirmPassword">Confirm Password</label>
+                  </div>
+                  <span className="input-group-text cursor-pointer">
+                    <i className="ri-eye-off-line"></i>
+                  </span>
+                </div>
+              </div>
             </div>
 
-            <div className="mb-3">
-              <label>Home Address</label>
-              <input type="text" className="form-control mt-2" name="homeAddress" placeholder="Enter guarantor's home address" required onChange={handleInputChange} />
-            </div>
-
-            <button className="btn btn-primary d-grid w-100 mt-4" disabled={isLoading}>
-              {isLoading ? 'Submitting...' : 'Submit'}
-            </button>
+            {/* Submit Button */}
+            <button className="btn btn-primary d-grid w-100" disabled={isLoading}>{isLoading ? "Processing..." : "Register"}</button>
           </form>
+
+          <p className="text-center">
+            <span>Already have an account?</span>{' '}
+            <Link href="/auth/login">
+              <span>Log in</span>
+            </Link>
+          </p>
         </div>
       </div>
-
-      {/* Requirements Modal */}
-      {showRequirements && (
-        <div className="modal fade show d-block" tabIndex="-1" role="dialog" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
-          <div className="modal-dialog modal-lg" role="document">
-            <div className="modal-content">
-              <div className="modal-header">
-                <h5 className="modal-title">Guarantor Requirements</h5>
-                <button type="button" className="close" onClick={() => setShowRequirements(false)}>
-                  <span>&times;</span>
-                </button>
-              </div>
-              <div className="modal-body">
-                <table className="table table-bordered">
-                  <thead>
-                    <tr>
-                      <th>Guarantor</th>
-                      <th>Requirement</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>Civil Servants</td>
-                      <td>From level 12 upwards</td>
-                    </tr>
-                    <tr>
-                      <td>Academic Staff of Higher Institutions</td>
-                      <td>From Asst Lecturer upwards</td>
-                    </tr>
-                    <tr>
-                      <td>Non-Academic Staff</td>
-                      <td>From Level 10 upwards</td>
-                    </tr>
-                    <tr>
-                      <td>Staff of Licensed Financial Institutions and Multi-nationals</td>
-                      <td>From Asst. Manager upwards</td>
-                    </tr>
-                    <tr>
-                      <td>Staff of Other Registered and/or Known Institutions</td>
-                      <td>From Manager Grade upwards</td>
-                    </tr>
-                    <tr>
-                      <td>Community Leaders</td>
-                      <td>CDA Chairman, CDC Chairman, Royal Fathers</td>
-                    </tr>
-                    <tr>
-                      <td>CAC Registered and Active Businesses</td>
-                      <td>Directors/Owners</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-              <div className="modal-footer">
-                <button type="button" className="btn btn-secondary" onClick={() => setShowRequirements(false)}>Close</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
 
       <Modal
         isOpen={modalState.showModal}
@@ -227,4 +354,4 @@ const GuarantorPage = () => {
   );
 };
 
-export default GuarantorPage;
+export default SignupPage;
