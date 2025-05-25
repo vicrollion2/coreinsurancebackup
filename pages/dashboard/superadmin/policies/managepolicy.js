@@ -55,11 +55,15 @@ const ManagePolicies = () => {
     const customerName = policy.user
       ? `${policy.user.firstname || ""} ${policy.user.lastname || ""}`.trim() || policy.user.company_name || "N/A"
       : "N/A";
+    const agentFullName = policy.agent
+      ? `${policy.agent.firstname || ""} ${policy.agent.lastname || ""}`.trim() || "N/A"
+      : "N/A";
 
     const policyValues = [
       customerName,
+      agentFullName, // Include agent's full name in search
       policy.policy_no,
-      policy.naicom_no, // Included naicom_no in search
+      policy.naicom_no,
       policy.user ? policy.user.user_type : "",
       policy.cover ? policy.cover.cover_type : "",
       policy.total_price ? policy.total_price.toString() : "",
@@ -82,6 +86,10 @@ const ManagePolicies = () => {
     (currentPage + 1) * itemsPerPage
   );
 
+  // Get the absolute path
+  const pathParts = typeof window !== 'undefined' ? window.location.pathname.split('/').filter(part => part !== '') : [];
+  const modulePath = pathParts[0] === 'dashboard' && pathParts.length > 1 ? `/${pathParts[0]}/${pathParts[1]}` : (pathParts[0] === 'dashboard' ? `/${pathParts[0]}` : '');
+
   return (
     <DashboardLayout>
       <div className="content-wrapper">
@@ -92,45 +100,44 @@ const ManagePolicies = () => {
           </div>
 
           <div className="card shadow-lg rounded-lg p-4 mb-4">
-  {/* Search by Section */}
-  <div className="mb-3">
-    <label className="block text-sm font-semibold">Search by</label>
-    <input 
-      type="text" 
-      className="form-control w-full mt-1" 
-      placeholder="Search by Name, Policy No, NAICOM No..." 
-      value={searchQuery} 
-      onChange={(e) => setSearchQuery(e.target.value)} 
-    />
-  </div>
+            {/* Search by Section */}
+            <div className="mb-3">
+              <label className="block text-sm font-semibold">Search by</label>
+              <input
+                type="text"
+                className="form-control w-full mt-1"
+                placeholder="Search by Name, Policy No, NAICOM No..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
 
-  {/* Divider Line */}
-  <hr className="my-3 border-gray-300" />
+            {/* Divider Line */}
+            <hr className="my-3 border-gray-300" />
 
-  {/* Search Filters */}
+            {/* Search Filters */}
 
-  <div className="row col-md-12">
-    <div className="col-md-6">
-      <label className="block text-sm font-medium">Start Date</label>
-      <input 
-        type="date" 
-        className="form-control" 
-        value={startDate} 
-        onChange={(e) => setStartDate(e.target.value)} 
-      />
-    </div>
-    <div className="col-md-6">
-      <label className="block text-sm font-medium">End Date</label>
-      <input 
-        type="date" 
-        className="form-control" 
-        value={endDate} 
-        onChange={(e) => setEndDate(e.target.value)} 
-      />
-    </div>
-  </div>
-</div>
-
+            <div className="row col-md-12">
+              <div className="col-md-6">
+                <label className="block text-sm font-medium">Start Date</label>
+                <input
+                  type="date"
+                  className="form-control"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                />
+              </div>
+              <div className="col-md-6">
+                <label className="block text-sm font-medium">End Date</label>
+                <input
+                  type="date"
+                  className="form-control"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                />
+              </div>
+            </div>
+          </div>
 
           {/* Policies Table */}
           <div className="card shadow-lg rounded-lg mt-4">
@@ -140,6 +147,7 @@ const ManagePolicies = () => {
                   <tr>
                     <th>#</th>
                     <th>Customer</th>
+                    <th>Agent</th> {/* New Agent Column */}
                     <th>Policy No</th>
                     <th>NAICOM No</th>
                     <th>User Type</th>
@@ -157,13 +165,38 @@ const ManagePolicies = () => {
                       const customerName = policy.user
                         ? `${policy.user.firstname || ""} ${policy.user.lastname || ""}`.trim() || policy.user.company_name || "N/A"
                         : "N/A";
+                      const agentFullName = policy.agent
+                        ? `${policy.agent.firstname || ""} ${policy.agent.lastname || ""}`.trim() || "N/A"
+                        : "N/A";
 
                       return (
                         <tr key={policy.id}>
                           <td>{currentPage * itemsPerPage + index + 1}</td>
-                          <td>{customerName}</td>
+                          <td>
+                            {policy.user ? (
+                              <Link href={`${modulePath}/customers/${policy.user.id}?customerId=${policy.user.id}`} passHref legacyBehavior>
+                            
+                                <a className="text-blue-500 hover:underline cursor-pointer">
+                                  {customerName}
+                                </a>
+                              </Link>
+                            ) : (
+                              customerName
+                            )}
+                          </td>
+                          <td>
+                            {policy.agent ? (
+                              <Link href={`${modulePath}/agents/${policy.agent.id}`} passHref legacyBehavior>
+                                <a className="text-blue-500 hover:underline cursor-pointer">
+                                  {agentFullName}
+                                </a>
+                              </Link>
+                            ) : (
+                              "N/A"
+                            )}
+                          </td>
                           <td>{policy.policy_no || "N/A"}</td>
-                          <td>{policy.naicom_no || "N/A"}</td> {/* Added NAICOM No column */}
+                          <td>{policy.naicom_no || "N/A"}</td>
                           <td>{policy.user ? policy.user.user_type : "N/A"}</td>
                           <td>{policy.cover ? policy.cover.cover_type : "N/A"}</td>
                           <td>{formatAmount(policy.total_price)}</td>
@@ -179,8 +212,7 @@ const ManagePolicies = () => {
                             </span>
                           </td>
                           <td>
-                 
-                            <Link href={`policydetails?policyNo=${policy.policy_no }`}>
+                            <Link href={`policydetails?policyNo=${policy.policy_no}`}>
                               <FaEye className="text-blue-500 cursor-pointer" />
                             </Link>
                           </td>
@@ -189,7 +221,7 @@ const ManagePolicies = () => {
                     })
                   ) : (
                     <tr>
-                      <td colSpan="11" className="text-center text-gray-500 py-4">
+                      <td colSpan="12" className="text-center text-gray-500 py-4">
                         No policies found
                       </td>
                     </tr>

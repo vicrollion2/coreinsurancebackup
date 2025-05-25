@@ -155,6 +155,7 @@ useEffect(() => {
         expiryDate.setFullYear(expiryDate.getFullYear() + 1);
 
         const simplified = {
+          userId: txn.policy_purchase?.user?.id, // Add the userId here
           fullName: `${txn.policy_purchase?.user?.firstname || ''} ${txn.policy_purchase?.user?.lastname || ''}`,
           policyType: txn.policy_purchase?.product?.parent?.name || 'N/A',
           date: txn.created_at,

@@ -1,227 +1,127 @@
-import { useEffect, useState, useMemo } from "react";
+// pages/product/[id].jsx
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/router";
-import { fetchData } from "@utils/api";
-import { formatAmount } from "@components/formatAmount";
 import DashboardLayout from "@components/layout";
-import {
-    PieChart,
-    Pie,
-    Tooltip,
-    Cell,
-    BarChart,
-    Bar,
-    XAxis,
-    YAxis,
-    LineChart,
-    Line,
-    CartesianGrid,
-    Legend,
-    ResponsiveContainer,
-} from "recharts";
-import moment from "moment"; // Ensure moment.js is installed
+import ProductDrilldown from "@components/policies/productdrilldown";
+import { API_BASE_URL } from "@utils/api";
 
-const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#D32F2F", "#1976D2", "#A93226", "#28B463", "#E74C3C"];
-
-const ProductDetails = () => {
+const ProductDetailsPage = () => {
     const router = useRouter();
     const { id: productId } = router.query;
-    const [product, setProduct] = useState(null);
-    const [selectedYear, setSelectedYear] = useState("All");
-    const [selectedMonth, setSelectedMonth] = useState("All");
+    const [productData, setProductData] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
+    const [selectedMonth, setSelectedMonth] = useState('');
+    const [availableMonths, setAvailableMonths] = useState([]);
 
     useEffect(() => {
-        if (!productId) return;
-        const fetchProductDetails = async () => {
-            try {
-                const response = await fetchData(`transactions/product/${productId}`);
-                setProduct(response);
-            } catch (error) {
-                console.error("Error fetching product details:", error);
+        const getMonthListForCurrentYear = () => {
+            const months = [];
+            const now = new Date();
+            const currentYear = now.getFullYear();
+            for (let i = 0; i < 12; i++) {
+                const date = new Date(currentYear, i, 1);
+                months.push({
+                    value: `${currentYear}-${(i + 1).toString().padStart(2, '0')}`,
+                    label: date.toLocaleString('default', { month: 'long' }),
+                });
             }
+            return months;
         };
-        fetchProductDetails();
-    }, [productId]);
 
-    // Process sales data and group by month
-    const salesData = useMemo(() => {
-        if (!product?.sales_over_time) return [];
-        
-        const groupedData = {};
-        Object.entries(product.sales_over_time).forEach(([date, amount]) => {
-            const monthYear = moment(date).format("MMM YYYY"); // Example: "Jan 2024"
-            if (!groupedData[monthYear]) groupedData[monthYear] = 0;
-            groupedData[monthYear] += amount;
-        });
+        setAvailableMonths(getMonthListForCurrentYear());
+        const now = new Date();
+        setSelectedMonth(now.toISOString().slice(0, 7));
 
-        return Object.entries(groupedData).map(([date, amount]) => ({ date, amount }));
-    }, [product]);
+    }, []);
 
-    const filteredSalesData = useMemo(() => {
-        return salesData.filter((entry) => {
-            const [month, year] = entry.date.split(" ");
-            return (
-                (selectedYear === "All" || year === selectedYear) &&
-                (selectedMonth === "All" || month === selectedMonth)
-            );
-        });
-    }, [salesData, selectedYear, selectedMonth]);
+    const fetchProductDetails = async (month) => {
+        if (!productId) return;
+        setLoading(true);
+        setError(null);
+        try {
+            const token = localStorage.getItem('token');
+            const queryParams = month ? `?month=${month}` : '';
+            const response = await fetch(`${API_BASE_URL}/transactions/product/${productId}${queryParams}`, {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json',
+                },
+            });
 
-    const userChartData = useMemo(() => (
-        product?.users_by_state?.map((s, index) => ({
-            name: s.state,
-            value: s.user_count,
-            color: COLORS[index % COLORS.length],
-        })) || []
-    ), [product]);
+            if (!response.ok) {
+                const errorMessage = await response.text();
+                console.error(`API Error: ${response.status} - ${errorMessage}`);
+                setError(`Failed to load product details: ${response.status}`);
+                setLoading(false);
+                return;
+            }
 
-    const roleSalesData = useMemo(() => (
-        product?.role_sales
-            ? product.role_sales.map(({ staff_name, count, total_revenue }) => ({
-                  staff_name, // Correctly setting staff name
-                  count,
-                  total_revenue
-              }))
-            : []
-    ), [product]);
-    
+            const data = await response.json();
+            setProductData(data);
+            console.log("Data fetched:", data);
+        } catch (err) {
+            console.error("Error fetching product details:", err);
+            setError("Failed to load product details.");
+        } finally {
+            setLoading(false);
+        }
+    };
 
-    // Extract unique years and months for filtering
-    const availableYears = useMemo(() => [...new Set(salesData.map(d => d.date.split(" ")[1]))], [salesData]);
-    const availableMonths = useMemo(() => [...new Set(salesData.map(d => d.date.split(" ")[0]))], [salesData]);
+    useEffect(() => {
+        if (productId) {
+            fetchProductDetails(selectedMonth);
+        }
+    }, [productId, selectedMonth]);
+
+    const handleMonthChange = (event) => {
+        setSelectedMonth(event.target.value);
+    };
+
+    if (loading) {
+        return (
+            <DashboardLayout>
+                <div className="container-xxl flex-grow-1 container-p-y">
+                    <p>Loading product details...</p>
+                </div>
+            </DashboardLayout>
+        );
+    }
+
+    if (error) {
+        return (
+            <DashboardLayout>
+                <div className="container-xxl flex-grow-1 container-p-y">
+                    <p className="text-danger">Error: {error}</p>
+                </div>
+            </DashboardLayout>
+        );
+    }
+
+    const productName = productData?.product?.name || 'Product Details';
 
     return (
         <DashboardLayout>
             <div className="container-xxl flex-grow-1 container-p-y">
+                <div className="d-flex justify-content-end align-items-center mb-3">
+                    <div className="me-2" style={{ fontSize: '0.8rem' }}>Filter by Month:</div>
+                    <div style={{ fontSize: '0.8rem' }}>
+                        <select className="form-select form-select-sm" value={selectedMonth} onChange={handleMonthChange}>
+                            <option value="">All</option>
+                            {availableMonths.map(month => (
+                                <option key={month.value} value={month.value}>{month.label}</option>
+                            ))}
+                        </select>
+                    </div>
+                </div>
+              
                 <div className="container mt-4">
-                    {product ? (
-                        <>
-                            <h3 className="text-center">{product.product_description}</h3>
-                            <p>{product.product_name}</p>
-
-                            {/* Filters */}
-                            <div className="d-flex justify-content-between align-items-center bg-light p-3 rounded mb-4">
-                                <select className="form-select w-auto" value={selectedYear} onChange={(e) => setSelectedYear(e.target.value)}>
-                                    <option value="All">All Years</option>
-                                    {availableYears.map(year => (
-                                        <option key={year} value={year}>{year}</option>
-                                    ))}
-                                </select>
-                                <select className="form-select w-auto" value={selectedMonth} onChange={(e) => setSelectedMonth(e.target.value)}>
-                                    <option value="All">All Months</option>
-                                    {availableMonths.map(month => (
-                                        <option key={month} value={month}>{month}</option>
-                                    ))}
-                                </select>
-                            </div>
-
-                            <div className="d-flex justify-content-between bg-light p-3 rounded mb-4">
-                                <p className="fw-bold">Total Sales: {product.total_sales}</p>
-                                <p className="fw-bold">Total Revenue: {formatAmount(product.total_revenue)}</p>
-                                <p className="fw-bold">Direct Clients: {product.direct_clients}</p>
-                            </div>
-
-                            <div className="row">
-                                <div className="col-md-6">
-                                    <h5 className="text-center">Total Transactions Over Time</h5>
-                                    <ResponsiveContainer width="100%" height={300}>
-                                        <BarChart data={filteredSalesData}>
-                                            <XAxis dataKey="date" />
-                                            <YAxis />
-                                            <Tooltip />
-                                            <Legend />
-                                            <CartesianGrid strokeDasharray="3 3" />
-                                            <Bar dataKey="amount" fill="#82ca9d" />
-                                        </BarChart>
-                                    </ResponsiveContainer>
-                                </div>
-
-                                <div className="col-md-6">
-                                    <h5 className="text-center">Total Revenue Over Time</h5>
-                                    <ResponsiveContainer width="100%" height={300}>
-                                        <LineChart data={filteredSalesData}>
-                                            <XAxis dataKey="date" />
-                                            <YAxis />
-                                            <Tooltip />
-                                            <Legend />
-                                            <CartesianGrid strokeDasharray="3 3" />
-                                            <Line type="monotone" dataKey="amount" stroke="#8884d8" />
-                                        </LineChart>
-                                    </ResponsiveContainer>
-                                </div>
-                            </div>
-
-                            <div className="row mt-4">
-                                <div className="col-md-6">
-                                    <h5 className="text-center">Customers by State</h5>
-                                    <ResponsiveContainer width="100%" height={350}>
-                                        <PieChart>
-                                            <Pie data={userChartData} cx="50%" cy="50%" outerRadius={120} dataKey="value" label={(entry) => entry.name}>
-                                                {userChartData.map((entry, index) => (
-                                                    <Cell key={`cell-${index}`} fill={entry.color} />
-                                                ))}
-                                            </Pie>
-                                            <Tooltip />
-                                        </PieChart>
-                                    </ResponsiveContainer>
-                                </div>
-
-                               {/* Total Policies Sold by Staff Role */}
-                               <div className="col-md-6">
-    <h5 className="text-center">Total Policies Sold by Users</h5>
-    <ResponsiveContainer width="100%" height={350}>
-        <BarChart data={roleSalesData} margin={{ top: 20, right: 30, left: 20, bottom: 40 }}>
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis 
-                dataKey="staff_name" 
-                tick={{ fontSize: 12 }} 
-                interval={0} 
-            />
-            <YAxis />
-            <Tooltip />
-            <Legend />
-            <Bar 
-                dataKey="count" 
-                fill="#FF8042" 
-                name="Total Policies Sold" 
-                label={{ position: "top" }} 
-            />
-        </BarChart>
-    </ResponsiveContainer>
-</div>
-
-
-{/* Total Revenue Chart */}
-<div className="col-md-6">
-        <h5 className="text-center">Total Revenue by Users</h5>
-        <ResponsiveContainer width="100%" height={350}>
-            <BarChart data={roleSalesData} margin={{ top: 20, right: 30, left: 20, bottom: 40 }}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis 
-                    dataKey="staff_name" 
-                    tick={{ fontSize: 12 }} 
-                    interval={0} 
-                />
-                <YAxis />
-                <Tooltip />
-                <Legend />
-                <Bar 
-                    dataKey="total_revenue" 
-                    fill="#0088FE" 
-                    name="Total Revenue (₦)" 
-                    label={{ position: "top" }} 
-                />
-            </BarChart>
-        </ResponsiveContainer>
-    </div>
-                            </div>
-                        </>
-                    ) : (
-                        <p>Loading...</p>
-                    )}
+                    {productData && <ProductDrilldown productData={productData} />}
                 </div>
             </div>
         </DashboardLayout>
     );
 };
 
-export default ProductDetails;
+export default ProductDetailsPage;

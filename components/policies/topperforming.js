@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link'; // Import the Link component
 
 export const TopPerformingAgentsCard = ({ fetchData, timeFramed, timeframe, timeFrames, formatAmount, setTimeFramed }) => {
   const [topAgentsData, setTopAgentsData] = useState(null);
@@ -28,6 +29,9 @@ export const TopPerformingAgentsCard = ({ fetchData, timeFramed, timeframe, time
   useEffect(() => {
     fetchTopPerforming();
   }, [fetchData, timeFramed]);
+
+  const pathParts = typeof window !== 'undefined' ? window.location.pathname.split('/').filter(part => part !== '') : [];
+  const modulePath = pathParts[0] === 'dashboard' && pathParts.length > 1 ? `/${pathParts[0]}/${pathParts[1]}` : (pathParts[0] === 'dashboard' ? `/${pathParts[0]}` : '');
 
   return (
     <div className="col-lg-6 col-xxl-4 order-2 order-xxl-2">
@@ -85,7 +89,12 @@ export const TopPerformingAgentsCard = ({ fetchData, timeFramed, timeframe, time
                   </div>
                   <div className="d-flex w-100 flex-wrap align-items-center justify-content-between gap-2">
                     <div className="me-2">
-                      <h6 className="mb-0 fw-normal">{agent.firstname} {agent.lastname}</h6>
+                    <Link href={`${modulePath}/agents/${agent.id}`} passHref legacyBehavior>
+  <a style={{ color: 'inherit', textDecoration: 'none', cursor: 'pointer' }}>
+  <h6 className="mb-0 fw-normal">{agent.firstname} {agent.lastname}</h6>
+  </a>
+</Link>
+                     
                       <small className="text-muted">Policies: {agent.total_policies_sold}</small>
                     </div>
                     <div className="user-progress">

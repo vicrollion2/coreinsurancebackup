@@ -1,8 +1,13 @@
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link'; // Import the Link component
+import { useRouter } from 'next/router'; // Import the useRouter hook
 
 export const PoliciesOverviewCard = ({ filteredTransactions, totalPolicies }) => {
   const [activeTab, setActiveTab] = useState('newPolicies');
   const [department, setDepartment] = useState(null);
+  const router = useRouter();
+  const pathParts = router.pathname.split('/').filter(part => part !== '');
+  const modulePath = pathParts[0] === 'dashboard' && pathParts.length > 1 ? `/${pathParts[0]}/${pathParts[1]}` : (pathParts[0] === 'dashboard' ? `/${pathParts[0]}` : '');
 
   useEffect(() => {
     const storedDepartment = localStorage.getItem('department');
@@ -24,13 +29,26 @@ export const PoliciesOverviewCard = ({ filteredTransactions, totalPolicies }) =>
         <div className="timeline-header">
           <small className={`text-success text-uppercase`}>New Policy</small>
         </div>
-        <h6 className="my-50">{item.fullName}</h6>
+        <h6 className="my-50">
+          {item.userId ? (
+          
+             <Link href={`${modulePath}/customers/${item.userId}?customerId=${item.userId}`} passHref legacyBehavior>
+              <a className="text-blue-500 hover:underline cursor-pointer">{item.fullName}</a>
+            </Link>
+          ) : (
+            item.fullName
+          )}
+        </h6>
         <p className="mb-0 small">{item.senderAddress || 'N/A'}</p>
         <p className="mb-0 small">Policy Type: {item.policyType}</p>
         <p className="mb-0 small">Date: {new Date(item.date).toLocaleDateString()}</p>
       </div>
     </li>
   );
+
+  const handleViewAllClick = () => {
+    router.push(`${modulePath}/policies/managepolicy`);
+  };
 
   return (
     <div className="col-md-6 col-xxl-4 order-0 order-xxl-4">
@@ -109,7 +127,7 @@ export const PoliciesOverviewCard = ({ filteredTransactions, totalPolicies }) =>
                   ))}
                   {filteredTransactions?.newPolicies?.length > 2 && (
                     <li className="timeline-item ps-6 border-transparent text-center">
-                      <button className="btn btn-sm btn-outline-primary">View All New Policies</button>
+                      <button className="btn btn-sm btn-outline-primary" onClick={handleViewAllClick}>View All New Policies</button>
                     </li>
                   )}
                 </ul>
@@ -132,7 +150,7 @@ export const PoliciesOverviewCard = ({ filteredTransactions, totalPolicies }) =>
                       ))}
                       {filteredTransactions?.expiring?.length > 2 && (
                         <li className="timeline-item ps-6 border-transparent text-center">
-                          <button className="btn btn-sm btn-outline-warning">View All Expiring Policies</button>
+                          <button className="btn btn-sm btn-outline-warning" onClick={handleViewAllClick}>View All Expiring Policies</button>
                         </li>
                       )}
                     </ul>
@@ -153,7 +171,7 @@ export const PoliciesOverviewCard = ({ filteredTransactions, totalPolicies }) =>
                       ))}
                       {filteredTransactions?.expired?.length > 2 && (
                         <li className="timeline-item ps-6 border-transparent text-center">
-                          <button className="btn btn-sm btn-outline-danger">View All Expired Policies</button>
+                          <button className="btn btn-sm btn-outline-danger" onClick={handleViewAllClick}>View All Expired Policies</button>
                         </li>
                       )}
                     </ul>
