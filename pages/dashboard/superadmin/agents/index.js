@@ -197,6 +197,7 @@ const processAgentDashboardData = (agentsData) => {
         const expiryDate = new Date(policy.end_date);
 
         const simplified = {
+          userId: policy.user?.id, // Add the userId here
           fullName: `${policy.user?.firstname || ''} ${policy.user?.lastname || ''}`,
           policyType: policy.product?.parent?.name || 'N/A',
           date: policy.created_at,
@@ -219,6 +220,7 @@ const processAgentDashboardData = (agentsData) => {
     // Group product performance
     if (Array.isArray(agent.agent_product_performance)) {
       agent.agent_product_performance.forEach(product => {
+        
         const productId = product.product_id; // Get the product_id
         const productName = product.product_name;
         const productParent = product.parent_name;

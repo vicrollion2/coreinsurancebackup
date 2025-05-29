@@ -261,7 +261,7 @@ const AgentDashboard = () => {
     }, [policies]);
 
     if (loading) {
-        return <div className="container-xxl flex-grow-1 container-p-y">Loading agent dashboard...</div>;
+        return <div className="container-xxl flex-grow-1 container-p-y">Loading analytical dashboard...</div>;
     }
 
     if (error) {
@@ -286,7 +286,7 @@ const AgentDashboard = () => {
     return (
         <div className="container-xxl flex-grow-1 container-p-y">
             <h4 className="py-3 mb-4">
-                <span className="text-muted fw-light">Agent /</span>
+                
                 {agent.firstname || 'N/A'} {agent.lastname || 'N/A'} Dashboard</h4><h6>
                 {!isApproved && <span className="badge bg-warning ms-2">Not Approved</span>}
                 {!hasLicense && <span className="badge bg-danger ms-2">No License</span>}
@@ -604,7 +604,7 @@ const AgentDashboard = () => {
     <div className="col-12">
         <div className="card h-100">
             <div className="card-header">
-                <h5 className="card-title mb-0">Agent Documents</h5>
+                <h5 className="card-title mb-0">Documents</h5>
             </div>
             <div className="card-body">
                 {agentDocumentsForTable.length > 0 ? (
@@ -618,7 +618,7 @@ const AgentDashboard = () => {
                             </thead>
                             <tbody className="table-border-bottom-0">
                                 {agentDocumentsForTable.map((doc, index) => {
-                                    const fullDocumentUrl = doc.url ? `${API_DOCUMENT_URL}/storage/${doc.url}` : null;
+                                    const fullDocumentUrl = doc.url ? `${API_DOCUMENT_URL}/${doc.url}` : null;
                                     return (
                                         <tr key={index}>
                                             <td>{doc.name}</td>

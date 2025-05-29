@@ -18,6 +18,8 @@ const AgentDetails = () => {
   const [saving, setSaving] = useState(false);
   const [reuploadDocs, setReuploadDocs] = useState({});
   const [reuploadMessage, setReuploadMessage] = useState("");
+  const [showDesignationModal, setShowDesignationModal] = useState(false); // New state for designation modal
+  const [selectedDesignation, setSelectedDesignation] = useState(null); // New state for selected designation
 
   const token = getToken();
 
@@ -39,7 +41,7 @@ const AgentDetails = () => {
 
       const data = await response.json();
       setAgentDetailsData(data.data);
-      setApproveStatus(data.data.agent.approved === 1);
+      setApproveStatus(data.data.agent.approved === "1");
       setReuploadDocs({}); // Clear selections on data refresh
       setReuploadMessage(""); // Clear message on data refresh
     } catch (err) {
@@ -57,66 +59,11 @@ const AgentDetails = () => {
     fetchAgentDetails();
   }, [id, token]);
 
-
   const toggleReupload = (docKey) => {
     setReuploadDocs((prev) => ({
       ...prev,
       [docKey]: !prev[docKey],
     }));
-  };
-
-  const renderDocumentDisplay = (relativePath, docKey, documentName, showReuploadControlsOverall) => {
-    // If the document itself has not been uploaded (relativePath is null/empty)
-    if (!relativePath) {
-      return (
-        <div
-          key={docKey}
-          className="mb-3 pb-3 border-b border-gray-300"
-          style={{ cursor: 'default' }}
-        >
-          <hr className="my-3 border-gray-300" />
-          <p>
-            <strong>{documentName}:</strong>{" "}
-            <span style={{ color: '#EF4444' }}>Not Uploaded</span>
-          </p>
-        </div>
-      );
-    }
-
-    const fullUrl = `${API_DOCUMENT_URL}/storage/${relativePath}`;
-
-    let shouldShowThisDocumentsCheckbox = false;
-
-    // If global controls are allowed, AND the document is uploaded, then the checkbox should appear.
-    if (showReuploadControlsOverall) {
-      shouldShowThisDocumentsCheckbox = true;
-    }
-
-    return (
-      <div
-        key={docKey}
-        className="mb-3 pb-3 border-b border-gray-300"
-        style={{ cursor: 'default' }}
-      >
-        <hr className="my-3 border-gray-300" />
-        <p>
-          <strong>{documentName}:</strong>{" "}
-          <a href={fullUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
-            View Document
-          </a>
-        </p>
-        {shouldShowThisDocumentsCheckbox && (
-          <label className="flex items-center space-x-2">
-            <input
-              type="checkbox"
-              checked={!!reuploadDocs[docKey]}
-              onChange={() => toggleReupload(docKey)}
-            />
-            <span className="text-sm">Mark for Reupload</span>
-          </label>
-        )}
-      </div>
-    );
   };
 
   const formatDocumentName = (key) => {
@@ -152,38 +99,37 @@ const AgentDetails = () => {
 
   const handleOpenApproveModal = () => {
     setShowApproveModal(true);
-    setApproveStatus(agentDetailsData?.agent?.approved === 1);
+    setApproveStatus(agentDetailsData?.agent?.approved === "1");
   };
 
   const handleCloseApproveModal = () => {
     setShowApproveModal(false);
   };
 
-  const handleSaveApproval = async () => {
+  const handleSaveApproval = async (designationId = null) => {
     setSaving(true);
     try {
+      const payload = { approved: approveStatus ? 1 : 0 };
+      if (designationId) {
+        payload.designation_id = designationId;
+      }
+
       const response = await fetch(`${API_BASE_URL}/admin/agents/${id}/approve`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ approved: approveStatus ? 1 : 0 }),
+        body: JSON.stringify(payload),
       });
 
       if (!response.ok) {
         const errorData = await response.json();
         alert(`Failed to update approval: ${errorData.message || response.statusText}`);
       } else {
-        setAgentDetailsData((prev) => ({
-          ...prev,
-          agent: {
-            ...prev.agent,
-            approved: approveStatus ? 1 : 0,
-            approved_date: approveStatus ? new Date().toISOString() : null,
-          },
-        }));
+        fetchAgentDetails();
         handleCloseApproveModal();
+        handleCloseDesignationModal(); // Close designation modal after successful approval
       }
     } catch (err) {
       console.error(err);
@@ -191,6 +137,24 @@ const AgentDetails = () => {
     } finally {
       setSaving(false);
     }
+  };
+
+  // --- Designation Modal Handlers ---
+  const handleOpenDesignationModal = () => {
+    setShowDesignationModal(true);
+  };
+
+  const handleCloseDesignationModal = () => {
+    setShowDesignationModal(false);
+    setSelectedDesignation(null); // Clear selection on close
+  };
+
+  const handleDesignationSelect = (id) => {
+    setSelectedDesignation(id);
+  };
+
+  const handleContinueApproval = () => {
+    handleSaveApproval(selectedDesignation);
   };
 
   // --- Reupload Message Modal Handlers ---
@@ -243,6 +207,55 @@ const AgentDetails = () => {
     }
   };
 
+  const renderDocumentDisplay = (relativePath, docKey, documentName, showReuploadControlsOverall) => {
+    if (!relativePath) {
+      return (
+        <div
+          key={docKey}
+          className="mb-3 pb-3 border-b border-gray-300"
+          style={{ cursor: 'default' }}
+        >
+          <hr className="my-3 border-gray-300" />
+          <p>
+            <strong>{documentName}:</strong>{" "}
+            <span style={{ color: '#EF4444' }}>Not Uploaded</span>
+          </p>
+        </div>
+      );
+    }
+
+    const fullUrl = `${API_DOCUMENT_URL}/${relativePath}`;
+    let shouldShowThisDocumentsCheckbox = false;
+    if (showReuploadControlsOverall) {
+      shouldShowThisDocumentsCheckbox = true;
+    }
+
+    return (
+      <div
+        key={docKey}
+        className="mb-3 pb-3 border-b border-gray-300"
+        style={{ cursor: 'default' }}
+      >
+        <hr className="my-3 border-gray-300" />
+        <p>
+          <strong>{documentName}:</strong>{" "}
+          <a href={fullUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
+            View Document
+          </a>
+        </p>
+        {shouldShowThisDocumentsCheckbox && (
+          <label className="flex items-center space-x-2">
+            <input
+              type="checkbox"
+              checked={!!reuploadDocs[docKey]}
+              onChange={() => toggleReupload(docKey)}
+            />
+            <span className="text-sm">Mark for Reupload</span>
+          </label>
+        )}
+      </div>
+    );
+  };
 
   if (loading) {
     return (
@@ -291,28 +304,20 @@ const AgentDetails = () => {
 
   const { agent, documents, issues } = agentDetailsData;
   const isLicensed = agent?.has_license === 1;
-  const isApproved = agent?.approved === 1;
+  const isApproved = agent?.approved === "1";
 
-  // --- GLOBAL showReuploadControls LOGIC ---
   let showReuploadControls = false;
-
-  if (agent.approved === 1) {
-    // Overriding Condition: If agent is approved, always hide controls.
+  if (agent.approved === "1") {
     showReuploadControls = false;
   } else {
-    // If agent is NOT approved, proceed based on issues state.
     if (issues) {
-      // If issues exist:
-      // Show controls if issues.reuploaded is true (1).
-      // Hide controls if issues.reuploaded is false (0).
       showReuploadControls = (issues.reuploaded === true || issues.reuploaded === 1);
     } else {
-      // If no issues object exists at all, then show controls.
       showReuploadControls = true;
     }
   }
 
-
+  
   return (
     <DashboardLayout>
       <div className="content-wrapper">
@@ -351,7 +356,7 @@ const AgentDetails = () => {
               <div className="card-body">
                 <h5 className="card-title font-semibold mb-3">Agent Specific Information</h5>
                 {Object.keys(agent)
-                  .filter(key => !['user_id', 'id', 'id_card', 'utility_bill', 'passport_photo', 'proof_of_education', 'change_of_name', 'license_file', 'guarantor_photo', 'work_id_card', 'guarantor_id_document', 'guarantor_utility_bill', 'approved_date', 'user', 'created_at', 'updated_at'].includes(key))
+                  .filter(key => !['user_id', 'id', 'id_card', 'utility_bill', 'passport_photo', 'proof_of_education', 'change_of_name', 'license_file', 'guarantor_photo', 'work_id_card', 'guarantor_id_document', 'guarantor_utility_bill', 'approved_date', 'user', 'created_at', 'updated_at', 'designation_id'].includes(key))
                   .map(key => (
                     <div className="mb-2" key={key}>
                       <strong>{key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}:</strong> {agent[key] !== null ? (typeof agent[key] === 'boolean' ? (agent[key] ? 'Yes' : 'No') : agent[key].toString()) : 'N/A'}
@@ -361,21 +366,27 @@ const AgentDetails = () => {
                   <strong>Has License:</strong>{" "}
                   <span
                     className={`inline-block px-3 py-1 rounded-full text-sm font-semibold ${
-                      agent.has_license === 1 ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
+                      agent.has_license === "1" ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
                     }`}
                   >
-                    {agent.has_license === 1 ? "Yes" : "No"}
+                    {agent.has_license === "1" ? "Yes" : "No"}
                   </span>
                 </div>
-                <div className="mb-2"><strong>Approved:</strong> {agent.approved === 1 ? "Yes" : (agent.approved === 0 ? "No" : "Pending")}</div>
+                <div className="mb-2"><strong>Approved:</strong> {agent.approved === "1" ? "Yes" : (agent.approved === 0 ? "No" : "Pending")}</div>
                 {agent.approved_date && <div className="mb-2"><strong>Approved Date:</strong> {new Date(agent.approved_date).toLocaleDateString()}</div>}
+                {agent.designation_id && (
+                  <div className="mb-2">
+                    <strong>Designation ID:</strong> {agent.designation_id}
+                    {/* You might want to fetch and display the actual designation name here */}
+                  </div>
+                )}
 
-                {/* Approve button */}
+                {/* Approve button - Modified to open designation modal */}
                 <button
-                  onClick={handleOpenApproveModal}
+                  onClick={handleOpenDesignationModal}
                   className="btn btn-primary mt-3"
                 >
-                  {agent.approved === 1 ? "Update Approval" : "Approve Agent"}
+                  {agent.approved === "1" ? "Update Approval" : "Approve Agent"}
                 </button>
               </div>
             </div>
@@ -415,7 +426,7 @@ const AgentDetails = () => {
                         <p>
                           <strong>{formatDocumentName(doc.document_type)}:</strong>{" "}
                           <a
-                            href={`${API_DOCUMENT_URL}/storage/${doc.path}`}
+                            href={`${API_DOCUMENT_URL}/${doc.path}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="text-blue-600 hover:underline"
@@ -431,10 +442,10 @@ const AgentDetails = () => {
                   </div>
                 )}
                 {issues.resolved_at && (
-                    <p className="text-sm text-gray-500">
-                        Resolved On: {new Date(issues.resolved_at).toLocaleDateString()} at {new Date(issues.resolved_at).toLocaleTimeString()}
-                        {issues.resolution_notes && ` (Notes: ${issues.resolution_notes})`}
-                    </p>
+                  <p className="text-sm text-gray-500">
+                    Resolved On: {new Date(issues.resolved_at).toLocaleDateString()} at {new Date(issues.resolved_at).toLocaleTimeString()}
+                    {issues.resolution_notes && ` (Notes: ${issues.resolution_notes})`}
+                  </p>
                 )}
                 <p className="text-sm text-gray-500">
                   Issued On: {new Date(issues.created_at).toLocaleDateString()} at {new Date(issues.created_at).toLocaleTimeString()}
@@ -478,6 +489,68 @@ const AgentDetails = () => {
           <Link href="/dashboard/superadmin/approvals/agents" className="btn btn-secondary mt-3">
             Back to Agents
           </Link>
+          {/* --- Designation Modal --- */}
+          {showDesignationModal && (
+            <div className="modal fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+              <div className="modal-content bg-white rounded-lg shadow-lg p-6 w-96">
+                <h3 className="text-xl font-semibold mb-4">Choose Designation</h3>
+                <div className="mb-4">
+                  <div className="flex items-center">
+                    <input
+                      type="radio"
+                      id="agency-manager"
+                      name="designation"
+                      value="9"
+                      className="form-radio h-5 w-5 text-indigo-600"
+                      onChange={() => handleDesignationSelect(9)}
+                      checked={selectedDesignation === 9}
+                    />
+                    <label htmlFor="agency-manager" className="ml-2 text-gray-700">Agency Manager</label>
+                  </div>
+                  <div className="flex items-center mt-2">
+                    <input
+                      type="radio"
+                      id="unit-manager"
+                      name="designation"
+                      value="10"
+                      className="form-radio h-5 w-5 text-indigo-600"
+                      onChange={() => handleDesignationSelect(10)}
+                      checked={selectedDesignation === 10}
+                    />
+                    <label htmlFor="unit-manager" className="ml-2 text-gray-700">Unit Manager</label>
+                  </div>
+                  <div className="flex items-center mt-2">
+                    <input
+                      type="radio"
+                      id="financial-advisor"
+                      name="designation"
+                      value="11"
+                      className="form-radio h-5 w-5 text-indigo-600"
+                      onChange={() => handleDesignationSelect(11)}
+                      checked={selectedDesignation === 11}
+                    />
+                    <label htmlFor="financial-advisor" className="ml-2 text-gray-700">Financial Advisor</label>
+                  </div>
+                </div>
+                <div className="flex justify-end space-x-3">
+                  <button
+                    onClick={handleCloseDesignationModal}
+                    className="btn btn-secondary"
+                    disabled={saving}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleContinueApproval}
+                    className="btn btn-primary"
+                    disabled={saving}
+                  >
+                    Continue
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* --- Approval Modal --- */}
           {showApproveModal && (
@@ -505,11 +578,14 @@ const AgentDetails = () => {
                     Cancel
                   </button>
                   <button
-                    onClick={handleSaveApproval}
+                    onClick={() => {
+                      handleCloseApproveModal();
+                      handleOpenDesignationModal(); // Open designation modal instead of direct approval
+                    }}
                     className="btn btn-primary"
                     disabled={saving}
                   >
-                    {saving ? "Saving..." : "Save"}
+                    Continue to Approve
                   </button>
                 </div>
               </div>
@@ -556,10 +632,8 @@ const AgentDetails = () => {
               </div>
             </div>
           )}
-
-
-          {/* Custom styles for toggle and modal content */}
-          <style jsx>{`
+            {/* Custom styles for toggle and modal content */}
+            <style jsx>{`
             .modal {
               display: flex;
               justify-content: center;

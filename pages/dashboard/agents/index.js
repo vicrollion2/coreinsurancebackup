@@ -216,6 +216,7 @@ const fetchAgentDashboardData = async (filter) => {
       const expiryDate = new Date(policy.end_date);
 
       const simplified = {
+        userId: policy.user?.id,
         fullName: `${policy.user?.firstname || ''} ${policy.user?.lastname || ''}`,
         policyType: policy.product?.parent?.name || 'N/A',
         date: policy.created_at,
@@ -543,7 +544,7 @@ useEffect(() => {
             <ul className="p-0 m-0">
               {products.map((product, index) => (
                 <li className="d-flex mb-6 pb-1" key={index}>
-                <Link href={`agents/product-performance/${product.product_id}`} className="d-flex align-items-center text-decoration-none w-100">
+              
                 <div className="avatar flex-shrink-0 me-3">
   <span className={`avatar-initial rounded-3 ${product.bg}`}>
     <i className={`${product.icon} ri-24px`}></i>
@@ -568,7 +569,7 @@ useEffect(() => {
                       <h6 className="mb-0">{formatAmount(product.total_sales)}</h6>
                     </div>
                   </div>
-                  </Link>
+                
                 </li>
               ))}
             </ul>

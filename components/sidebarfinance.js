@@ -189,14 +189,14 @@ const Sidebar = () => {
 			*/}
 		
             <li class="menu-header mt-5">
-              <span class="menu-header-text" data-i18n="Claim Management">Commisions</span>
+              <span class="menu-header-text" data-i18n="Commisions">Commisions</span>
             </li>
       
             <li class="menu-item">
             <Link href="/dashboard/finance/commissions/manage-commissions" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
-                    <div data-i18n="Agent Commisions">Agent Commisions</div>
+                    <div data-i18n="Agent Commissions">Agent Commissions</div>
                   </a>
                   </Link>
                   </li>
@@ -210,7 +210,7 @@ const Sidebar = () => {
                 <Link href="/dashboard/finance/reports/customers" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
-                    <div data-i18n="Buy Policy">Customers</div>
+                    <div data-i18n="Customers">Customers</div>
                   </a>
                   </Link>
                 </li>
@@ -219,7 +219,7 @@ const Sidebar = () => {
                 <Link href="/dashboard/finance/reports/marketers" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
-                    <div data-i18n="Buy Policy">Marketers</div>
+                    <div data-i18n="Marketers">Marketers</div>
                   </a>
                   </Link>
                 </li>
@@ -228,7 +228,7 @@ const Sidebar = () => {
                 <Link href="/dashboard/finance/reports/agents" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
-                    <div data-i18n="Buy Policy">Agents</div>
+                    <div data-i18n="Agents">Agents</div>
                   </a>
                   </Link>
                 </li>
@@ -237,7 +237,7 @@ const Sidebar = () => {
                 <Link href="/dashboard/finance/reports/brokers" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
-                    <div data-i18n="Buy Policy">Brokers</div>
+                    <div data-i18n="Brokers">Brokers</div>
                   </a>
                   </Link>
                 </li>
@@ -246,7 +246,7 @@ const Sidebar = () => {
                 <Link href="/dashboard/finance/reports/policy" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
-                    <div data-i18n="Buy Policy">Policies</div>
+                    <div data-i18n="Policies">Policies</div>
                   </a>
                   </Link>
                 </li>
@@ -256,19 +256,19 @@ const Sidebar = () => {
                 <Link href="/dashboard/finance/reports/claims" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
-                    <div data-i18n="Buy Policy">Claims</div>
+                    <div data-i18n="Claims">Claims</div>
                   </a>
                   </Link>
                 </li>
             
           
             <li class="menu-header mt-5">
-              <span class="menu-header-text" data-i18n="Misc">Settings</span>
+              <span class="menu-header-text" data-i18n="Settings">Settings</span>
             </li>
             <li class="menu-item">
               <a href="#" target="_blank" class="menu-link">
                 <i class="menu-icon tf-icons ri-lifebuoy-line"></i>
-                <div data-i18n="Support">General</div>
+                <div data-i18n="General">General</div>
               </a>
             </li>
             <li class="menu-item">
@@ -277,7 +277,7 @@ const Sidebar = () => {
                 target="_blank"
                 class="menu-link">
                 <i class="menu-icon tf-icons ri-article-line"></i>
-                <div data-i18n="Documentation">Configuration</div>
+                <div data-i18n="Configuration">Configuration</div>
               </a>
             </li>
 

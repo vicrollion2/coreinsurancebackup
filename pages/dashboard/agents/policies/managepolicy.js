@@ -121,6 +121,10 @@ const ManagePolicies = () => {
     setCurrentPage(selected);
   };
 
+   const pathParts = typeof window !== 'undefined' ? window.location.pathname.split('/').filter(part => part !== '') : [];
+  const modulePath = pathParts[0] === 'dashboard' && pathParts.length > 1 ? `/${pathParts[0]}/${pathParts[1]}` : (pathParts[0] === 'dashboard' ? `/${pathParts[0]}` : '');
+
+
   return (
     <DashboardAgent>
       <div className="content-wrapper">
@@ -198,7 +202,7 @@ const ManagePolicies = () => {
       return (
         <tr key={policy.id}>
           <td>{currentPage * itemsPerPage + index + 1}</td>
-          <td>{customerName}</td>
+          <td><Link href={`${modulePath}/customers/${policy.user.id}?customerId=${policy.user.id}`} passHref legacyBehavior><a className="text-blue-500 hover:underline cursor-pointer">{customerName}</a></Link></td>
           <td>{policy.policy_no || "N/A"}</td>
           <td>{policy.naicom_no || "N/A"}</td>
           <td>{policy.user ? policy.user.user_type : "N/A"}</td>

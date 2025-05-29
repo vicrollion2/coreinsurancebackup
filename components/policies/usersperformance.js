@@ -49,6 +49,7 @@ export const UsersPerformanceCard = ({ fetchData, timeFramed, timeframe, timeFra
     fetchContributions();
   }, [fetchData, timeFramed]);
 
+  
   return (
     <div className="col-lg-6 col-xxl-4 order-2 order-xxl-2">
       <div className="card h-100">

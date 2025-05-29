@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react'; // Import useCallback
+import React, { useState, useEffect, useCallback } from 'react';
 import DashboardAgent from '@components/layoutagents';
 import { fetchData } from '@utils/api';
 import { API_BASE_URL, API_DOCUMENT_URL } from "@utils/api";
@@ -12,13 +12,30 @@ const AgentProfilePage = () => {
     const [uploadingDoc, setUploadingDoc] = useState(null);
     const [uploadError, setUploadError] = useState(null);
 
-    // Define fetchAgentDocuments using useCallback so it can be used in useEffect and handleFileUpload
     const fetchAgentDocuments = useCallback(async () => {
         setLoading(true);
         setError(null);
+
         try {
-            const data = await fetchData(`agent/me/documents`);
-            if (data.success) {
+            const token = localStorage.getItem("token");
+
+            if (!token) {
+                setError("Authentication token not found.");
+                setLoading(false);
+                return;
+            }
+
+            const response = await fetch(`${API_BASE_URL}/agent/me/documents`, {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
                 setAgentDetails(data.data);
             } else {
                 setError(data.message || "Failed to load your document information.");
@@ -29,19 +46,17 @@ const AgentProfilePage = () => {
         } finally {
             setLoading(false);
         }
-    }, []); // No dependencies for useCallback, as it doesn't depend on props/state that change
+    }, []);
 
     useEffect(() => {
         fetchAgentDocuments();
-    }, [fetchAgentDocuments]); // Add fetchAgentDocuments to useEffect's dependency array
+    }, [fetchAgentDocuments]);
 
-    // Helper to format document names
     const formatDocumentName = (key) => {
         return key.replace(/_/g, ' ')
             .replace(/\b\w/g, char => char.toUpperCase());
     };
 
-    // Helper to render document based on type
     const renderFileIcon = (fullUrl) => {
         if (!fullUrl) return null;
         const extension = fullUrl.split('.').pop().toLowerCase();
@@ -74,6 +89,7 @@ const AgentProfilePage = () => {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${token}`,
+                    // 'Content-Type': 'application/json', // Do NOT set Content-Type for FormData
                 },
                 body: formData,
             });
@@ -82,9 +98,8 @@ const AgentProfilePage = () => {
 
             if (response.ok) {
                 alert(result.message);
-                await fetchAgentDocuments(); // Call the re-fetch function here
+                await fetchAgentDocuments();
             } else {
-                // If the error structure from backend is like { errors: { document_file: ["message"] } }
                 const errorMessage = result.message || result.errors?.document_file?.[0] || "Failed to upload document.";
                 setUploadError(errorMessage);
             }
@@ -150,11 +165,13 @@ const AgentProfilePage = () => {
     ];
 
     const isFlaggedForReupload = (docKey) => {
-        // Ensure issues.fields_to_reupload is treated as an array from the backend
         const fieldsToReupload = Array.isArray(issues?.fields_to_reupload) ? issues.fields_to_reupload : [];
-        return (issues && (issues.reuploaded === false || issues.reuploaded === 0) && fieldsToReupload.includes(docKey));
+        // Compare with string "0" since the backend sends it as a string
+        return (issues && (issues.reuploaded === false || issues.reuploaded === "0") && fieldsToReupload.includes(docKey));
     };
 
+    // New helper to determine if ANY documents need reupload
+    const anyDocumentsNeedReupload = documentKeys.some(key => isFlaggedForReupload(key));
 
     return (
         <DashboardAgent>
@@ -176,22 +193,21 @@ const AgentProfilePage = () => {
                         <div className="card-body">
                             <h5 className="card-title font-semibold mb-3">My Documents</h5>
 
-                            {issues && (issues.reuploaded === false || issues.reuploaded === 0) && (
+                            {/* Conditional rendering for the "Action Required" prompt */}
+                            {anyDocumentsNeedReupload && (
                                 <div className="alert alert-warning d-flex align-items-center mb-4" role="alert">
                                     <FaExclamationCircle className="me-2 text-warning" size={20} />
                                     <div>
                                         <h6 className="alert-heading fw-bold mb-1">Action Required: Document Reupload!</h6>
                                         <p className="mb-0">{issues.message || "Some of your documents require reupload due to an issue."}</p>
-                                        {issues.fields_to_reupload && issues.fields_to_reupload.length > 0 && (
-                                            <p className="mb-0 mt-2">
-                                                Please reupload the following:
-                                                {issues.fields_to_reupload.map((field) => ( // Removed index as it's not used
-                                                    <span key={field} className="badge bg-danger rounded-pill ms-2">
-                                                        {formatDocumentName(field)}
-                                                    </span>
-                                                ))}
-                                            </p>
-                                        )}
+                                        <p className="mb-0 mt-2">
+                                            Please reupload the following:
+                                            {issues.fields_to_reupload.map((field) => (
+                                                <span key={field} className="badge bg-danger rounded-pill ms-2">
+                                                    {formatDocumentName(field)}
+                                                </span>
+                                            ))}
+                                        </p>
                                     </div>
                                 </div>
                             )}
@@ -205,12 +221,12 @@ const AgentProfilePage = () => {
                             <div className="row">
                                 {documentKeys.map(docKey => {
                                     const relativePath = agent[docKey];
-                                    // Use API_DOCUMENT_URL for the base path to documents if it's separate,
-                                    // otherwise use API_BASE_URL (which usually contains the full domain)
-                                    const fullUrl = relativePath ? `${API_DOCUMENT_URL}/storage/${relativePath}` : null;
-
+                                    const fullUrl = relativePath ? `${API_DOCUMENT_URL}/${relativePath}` : null;
                                     const documentName = formatDocumentName(docKey);
                                     const flagged = isFlaggedForReupload(docKey);
+
+                                    // Determine if the upload button should be visible for this document
+                                    const showUploadButton = flagged || docKey === 'license_file';
 
                                     return (
                                         <div className="col-md-6 mb-4" key={docKey}>
@@ -228,32 +244,37 @@ const AgentProfilePage = () => {
                                                         <span className="text-red-500 text-sm">Not Uploaded</span>
                                                     )}
                                                 </div>
+                                                {/* Display "Reupload Required" tag only if flagged */}
                                                 {flagged && (
                                                     <span className="badge bg-danger rounded-pill text-xs px-2 py-1 ms-auto">
                                                         Reupload Required
                                                     </span>
                                                 )}
-                                                <div className="ms-3 flex-shrink-0">
-                                                    <label htmlFor={`file-upload-${docKey}`} className="btn btn-sm btn-outline-primary d-flex align-items-center cursor-pointer">
-                                                        <FaUpload className="me-1" />
-                                                        {uploadingDoc === docKey ? 'Uploading...' : 'Upload'}
-                                                        <input
-                                                            id={`file-upload-${docKey}`}
-                                                            type="file"
-                                                            className="d-none"
-                                                            onChange={(e) => handleFileUpload(docKey, e.target.files[0])}
-                                                            disabled={uploadingDoc === docKey}
-                                                            accept=".jpeg,.png,.pdf,.jpg"
-                                                        />
-                                                    </label>
-                                                </div>
+                                                {/* Conditionally render the upload button based on `showUploadButton` */}
+                                                {showUploadButton && (
+                                                    <div className="ms-3 flex-shrink-0">
+                                                        <label htmlFor={`file-upload-${docKey}`} className="btn btn-sm btn-outline-primary d-flex align-items-center cursor-pointer">
+                                                            <FaUpload className="me-1" />
+                                                            {uploadingDoc === docKey ? 'Uploading...' : 'Upload'}
+                                                            <input
+                                                                id={`file-upload-${docKey}`}
+                                                                type="file"
+                                                                className="d-none"
+                                                                onChange={(e) => handleFileUpload(docKey, e.target.files[0])}
+                                                                disabled={uploadingDoc === docKey}
+                                                                accept=".jpeg,.png,.pdf,.jpg"
+                                                            />
+                                                        </label>
+                                                    </div>
+                                                )}
                                             </div>
                                         </div>
                                     );
                                 })}
                             </div>
 
-                            {(!issues || issues.reuploaded === true || issues.reuploaded === 1) && (
+                            {/* Conditional message when no documents need reupload */}
+                            {!anyDocumentsNeedReupload && (
                                 <p className="text-muted mt-4">
                                     All your documents are currently up to date, or previous reupload requests have been noted.
                                 </p>

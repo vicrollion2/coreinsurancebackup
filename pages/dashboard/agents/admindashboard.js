@@ -197,6 +197,7 @@ const processAgentDashboardData = (agentsData) => {
         const expiryDate = new Date(policy.end_date);
 
         const simplified = {
+          userId: policy.user?.id,
           fullName: `${policy.user?.firstname || ''} ${policy.user?.lastname || ''}`,
           policyType: policy.product?.parent?.name || 'N/A',
           date: policy.created_at,
@@ -219,16 +220,19 @@ const processAgentDashboardData = (agentsData) => {
     // Group product performance
     if (Array.isArray(agent.agent_product_performance)) {
       agent.agent_product_performance.forEach(product => {
+        const productId = product.product_id; // Get the product_id
         const productName = product.product_name;
         const productParent = product.parent_name;
         const productGrandParent = product.grandparent_name;
         const existingPerformance = productPerformanceMap.get(productName) || {
+          product_id: productId, // Include the product_id here
           product_name: productName,
           parent_name: productParent,
           grandparent_name: productGrandParent,
           total_sales: 0,
           total_transactions: 0,
         };
+        existingPerformance.product_id = productId;
         existingPerformance.total_sales += parseFloat(product.total_sales);
         existingPerformance.total_transactions += product.total_transactions;
         productPerformanceMap.set(productName, existingPerformance);
@@ -597,7 +601,7 @@ useEffect(() => {
             <ul className="p-0 m-0">
               {products.map((product, index) => (
                 <li className="d-flex mb-6 pb-1" key={index}>
-                <Link href={`superadmin/product-performance/${product.product_id}`} className="d-flex align-items-center text-decoration-none w-100">
+                <Link href={`agents/product-performance/${product.product_id}`} className="d-flex align-items-center text-decoration-none w-100">
                 <div className="avatar flex-shrink-0 me-3">
   <span className={`avatar-initial rounded-3 ${product.bg}`}>
     <i className={`${product.icon} ri-24px`}></i>

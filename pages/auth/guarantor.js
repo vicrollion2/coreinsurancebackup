@@ -1,6 +1,5 @@
 import AuthLayout from '@components/AuthLayout';
 import { useState } from 'react';
-// import Modal from '@components/modal'; // Removed Modal import
 import { useRouter } from 'next/router';
 import formDataStore from '@components/formStore';
 import axios from 'axios';
@@ -10,11 +9,9 @@ const GuarantorPage = () => {
   const router = useRouter();
   const [showRequirements, setShowRequirements] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  // const [modalState, setModalState] = useState({ // Removed modalState
-  //   showModal: false,
-  //   isSuccess: false,
-  //   message: '',
-  // });
+  const [fileSizeErrors, setFileSizeErrors] = useState({});
+  const MAX_FILE_SIZE_BYTES = 700 * 1024; // 700 KB
+
   const [formData, setFormData] = useState({
     guarantorPhoto: null,
     workIdCard: null,
@@ -26,67 +23,59 @@ const GuarantorPage = () => {
   const handleInputChange = (e) => {
     const { name, type, files, value } = e.target;
     if (type === 'file') {
-      setFormData((prev) => ({
-        ...prev,
-        [name]: files[0],
-      }));
+      const file = files[0];
+      if (file && file.size > MAX_FILE_SIZE_BYTES) {
+        setFileSizeErrors((prevErrors) => ({
+          ...prevErrors,
+          [name]: `File "${file.name}" is too large. Maximum size is 700KB.`,
+        }));
+        setFormData((prev) => ({ ...prev, [name]: null }));
+      } else {
+        setFileSizeErrors((prevErrors) => ({ ...prevErrors, [name]: '' }));
+        setFormData((prev) => ({ ...prev, [name]: file }));
+      }
     } else {
-      setFormData((prev) => ({
-        ...prev,
-        [name]: value,
-      }));
+      setFormData((prev) => ({ ...prev, [name]: value }));
     }
   };
 
   const handleSubmit = async (e) => {
-    e.preventDefault(); // Prevent the default form submission
-    setIsLoading(true); // Disable the button and show loading state
-    // setModalState({ showModal: false, isSuccess: false, message: '' }); // Reset modal
+    e.preventDefault();
+    setIsLoading(true);
+
+    const hasSizeError = Object.values(fileSizeErrors).some((error) => error !== '');
+    if (hasSizeError) {
+      alert('One or more uploaded files are too large. Please check the errors below.');
+      setIsLoading(false);
+      return;
+    }
 
     const formDataToSend = new FormData();
-
-    // Append text fields from the current form state
     formDataToSend.append('guarantorHomeAddress', formData.guarantorHomeAddress);
 
-    // Append files from the current form state
-    if (formData.guarantorPhoto) {
-      console.log('guarantorPhoto:', formData.guarantorPhoto);
-      formDataToSend.append('guarantorPhoto', formData.guarantorPhoto);
-    }
-    if (formData.workIdCard) {
-      console.log('workIdCard:', formData.workIdCard);
-      formDataToSend.append('workIdCard', formData.workIdCard);
-    }
-    if (formData.guarantorIdDocument) {
-      console.log('idDocument:', formData.idDocument);
-      formDataToSend.append('guarantorIdDocument', formData.guarantorIdDocument);
-    }
-    if (formData.guarantorUtilityBill) {
-      console.log('utilityBill:', formData.guarantorUtilityBill);
-      formDataToSend.append('guarantorUtilityBill', formData.guarantorUtilityBill);
-    }
+    if (formData.guarantorPhoto) formDataToSend.append('guarantorPhoto', formData.guarantorPhoto);
+    if (formData.workIdCard) formDataToSend.append('workIdCard', formData.workIdCard);
+    if (formData.guarantorIdDocument) formDataToSend.append('guarantorIdDocument', formData.guarantorIdDocument);
+    if (formData.guarantorUtilityBill) formDataToSend.append('guarantorUtilityBill', formData.guarantorUtilityBill);
 
     const storedUserInfo = formDataStore.getUserInfo();
-     formDataToSend.append('hasLicense', storedUserInfo.hasLicense ? '1' : '0');
+    formDataToSend.append('hasLicense', storedUserInfo.hasLicense ? '1' : '0');
 
-    // Append files from formDataStore
     const storedData = formDataStore.getAllData();
     for (const key in storedData) {
       const value = storedData[key];
       if (value instanceof File) {
-        console.log(`[${key}] (from store):`, value);
         formDataToSend.append(key, value);
       } else if (typeof value === 'string') {
         formDataToSend.append(key, value);
       }
     }
 
-    // Log the FormData content before sending
     console.log('FormData contents:');
     for (let pair of formDataToSend.entries()) {
       console.log(pair[0] + ', ' + pair[1]);
     }
-    console.dir(formDataToSend); // Use console.dir() for more detail
+    console.dir(formDataToSend);
 
     try {
       const response = await axios.post(`${API_BASE_URL}/agentsignup`, formDataToSend, {
@@ -96,29 +85,18 @@ const GuarantorPage = () => {
       });
       console.log('API Response:', response.data);
       router.push('/auth/success');
-      // Optionally redirect the user or clear the form
-      // router.push('/some-success-page');
     } catch (error) {
       console.error('Error sending data:', error);
-
       if (error.response && error.response.data && error.response.data.message) {
-        alert(`Failed to submit guarantor information: ${JSON.stringify(error.response.data.message)}`); // Use alert for error with details
+        alert(`Failed to submit guarantor information: ${JSON.stringify(error.response.data.message)}`);
       } else {
-        alert('Failed to submit guarantor information. Please try again.'); // Generic error alert
+        alert('Failed to submit guarantor information. Please try again.');
       }
-      setIsLoading(false); // Re-enable the button
+      setIsLoading(false);
     } finally {
-      setIsLoading(false); // Re-enable the button
+      setIsLoading(false);
     }
   };
-
-  // const closeModal = () => { // Removed closeModal function
-  //   setModalState({
-  //     showModal: false,
-  //     isSuccess: false,
-  //     message: '',
-  //   });
-  // };
 
   return (
     <AuthLayout
@@ -155,7 +133,7 @@ const GuarantorPage = () => {
           {/* Form */}
           <form onSubmit={handleSubmit} style={{ marginTop: '35px' }}>
             <div className="mb-3">
-              <label>Passport Photograph of Guarantor</label>
+              <label>Passport Photograph of Guarantor (Image)</label>
               <input
                 type="file"
                 className="form-control mt-2"
@@ -164,10 +142,12 @@ const GuarantorPage = () => {
                 required
                 onChange={handleInputChange}
               />
+              <small className="text-muted">Accepted formats: JPG, PNG</small>
+              {fileSizeErrors.guarantorPhoto && <div className="text-danger">{fileSizeErrors.guarantorPhoto}</div>}
             </div>
 
             <div className="mb-3">
-              <label>Photocopy of Work Identity Card</label>
+              <label>Photocopy of Work Identity Card (PDF or Image)</label>
               <input
                 type="file"
                 className="form-control mt-2"
@@ -176,11 +156,13 @@ const GuarantorPage = () => {
                 required
                 onChange={handleInputChange}
               />
+              <small className="text-muted">Accepted formats: PDF, JPG, PNG</small>
+              {fileSizeErrors.workIdCard && <div className="text-danger">{fileSizeErrors.workIdCard}</div>}
             </div>
 
             <div className="mb-3">
               <label>
-                Driver’s License / National ID Card / International Passport
+                Driver’s License / National ID Card / International Passport (PDF or Image)
               </label>
               <input
                 type="file"
@@ -190,10 +172,12 @@ const GuarantorPage = () => {
                 required
                 onChange={handleInputChange}
               />
+              <small className="text-muted">Accepted formats: PDF, JPG, PNG</small>
+              {fileSizeErrors.guarantorIdDocument && <div className="text-danger">{fileSizeErrors.guarantorIdDocument}</div>}
             </div>
 
             <div className="mb-3">
-              <label>Most Recent Utility Bill</label>
+              <label>Most Recent Utility Bill (PDF or Image)</label>
               <input
                 type="file"
                 className="form-control mt-2"
@@ -202,6 +186,8 @@ const GuarantorPage = () => {
                 required
                 onChange={handleInputChange}
               />
+              <small className="text-muted">Accepted formats: PDF, JPG, PNG</small>
+              {fileSizeErrors.guarantorUtilityBill && <div className="text-danger">{fileSizeErrors.guarantorUtilityBill}</div>}
             </div>
 
             <div className="mb-3">
@@ -300,14 +286,6 @@ const GuarantorPage = () => {
           </div>
         </div>
       )}
-
-      {/* Removed the problematic Modal component */}
-      {/* <Modal
-        isOpen={modalState.showModal}
-        message={modalState.message}
-        isSuccess={modalState.isSuccess}
-        onClose={closeModal} // Use the closeModal function
-      /> */}
     </AuthLayout>
   );
 };

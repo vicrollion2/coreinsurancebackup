@@ -5,12 +5,14 @@ import Footer from './Footer';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/router';
 
 const NavBar = ({ children }) => {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [department, setDepartment] = useState('');
   const [role, setRole] = useState('');
+  const router = useRouter();
 
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
@@ -37,6 +39,15 @@ const NavBar = ({ children }) => {
     return text;
   };
 
+  const handleLogout = () => {
+    localStorage.clear();
+    router.push('/auth/login');
+  };
+
+  const pathParts = typeof window !== 'undefined' ? window.location.pathname.split('/').filter(part => part !== '') : [];
+  const modulePath = pathParts[0] === 'dashboard' && pathParts.length > 1 ? `/${pathParts[0]}/${pathParts[1]}` : (pathParts[0] === 'dashboard' ? `/${pathParts[0]}` : '');
+  const profileLink = `${modulePath}/profile`;
+
   return (
     <>
       <nav
@@ -50,7 +61,6 @@ const NavBar = ({ children }) => {
         </div>
 
         <div className="navbar-nav-right d-flex align-items-center w-100" id="navbar-collapse">
-          {/* User Welcome and Info (on the left for larger screens) */}
           <div className="d-none d-xl-flex align-items-center">
             <div className="me-3">
               <h6 className="mb-0">Welcome, {firstName} {lastName}</h6>
@@ -58,7 +68,6 @@ const NavBar = ({ children }) => {
             </div>
           </div>
 
-          {/* Search Bar (now in the middle) */}
           <div className="flex-grow-1 d-none d-xl-flex justify-content-center">
             <div className="navbar-nav align-items-center">
               <div className="nav-item navbar-search-wrapper mb-0">
@@ -70,7 +79,6 @@ const NavBar = ({ children }) => {
             </div>
           </div>
 
-          {/* User Dropdown on the Right (Large Screens) */}
           <ul className="navbar-nav flex-row align-items-center ms-auto d-none d-xl-flex">
             <li className="nav-item dropdown-language dropdown me-2">
               <a
@@ -106,33 +114,29 @@ const NavBar = ({ children }) => {
               </a>
               <ul className="dropdown-menu dropdown-menu-end">
                 <li>
-                  <a className="dropdown-item" href="pages-profile-user.html">
-                    <i className="ri-user-3-line ri-22px me-3"></i>
-                    <span className="align-middle">Profile</span>
-                  </a>
+                  <Link href={profileLink} legacyBehavior>
+                    <a className="dropdown-item">
+                      <i className="ri-user-3-line ri-22px me-3"></i>
+                      <span className="align-middle">Profile</span>
+                    </a>
+                  </Link>
                 </li>
-                <li>
-                  <a className="dropdown-item" href="pages-account-settings-account.html">
-                    <i className="ri-settings-4-line ri-22px me-3"></i>
-                    <span className="align-middle">Settings</span>
-                  </a>
-                </li>
+                
                 <li>
                   <div className="dropdown-divider"></div>
                 </li>
                 <li>
                   <div className="d-grid px-4 pt-2 pb-1">
-                    <a className="btn btn-sm btn-danger d-flex" href="auth-login-cover.html" target="_blank">
+                    <button onClick={handleLogout} className="btn btn-sm btn-danger d-flex">
                       <small className="align-middle">Logout</small>
                       <i className="ri-logout-box-r-line ms-2 ri-16px"></i>
-                    </a>
+                    </button>
                   </div>
                 </li>
               </ul>
             </li>
           </ul>
 
-          {/* Mobile View User Dropdown (remains on the right) */}
           <ul className="navbar-nav flex-row align-items-center ms-auto d-xl-none">
             <li className="nav-item navbar-dropdown dropdown-user dropdown">
               <a className="nav-link dropdown-toggle hide-arrow" href="javascript:void(0);" data-bs-toggle="dropdown">
@@ -142,26 +146,23 @@ const NavBar = ({ children }) => {
               </a>
               <ul className="dropdown-menu dropdown-menu-end">
                 <li>
-                  <a className="dropdown-item" href="pages-profile-user.html">
-                    <i className="ri-user-3-line ri-22px me-3"></i>
-                    <span className="align-middle">Profile</span>
-                  </a>
+                  <Link href={profileLink} legacyBehavior>
+                    <a className="dropdown-item">
+                      <i className="ri-user-3-line ri-22px me-3"></i>
+                      <span className="align-middle">Profile</span>
+                    </a>
+                  </Link>
                 </li>
-                <li>
-                  <a className="dropdown-item" href="pages-account-settings-account.html">
-                    <i className="ri-settings-4-line ri-22px me-3"></i>
-                    <span className="align-middle">Settings</span>
-                  </a>
-                </li>
+               
                 <li>
                   <div className="dropdown-divider"></div>
                 </li>
                 <li>
                   <div className="d-grid px-4 pt-2 pb-1">
-                    <a className="btn btn-sm btn-danger d-flex" href="auth-login-cover.html" target="_blank">
+                    <button onClick={handleLogout} className="btn btn-sm btn-danger d-flex">
                       <small className="align-middle">Logout</small>
                       <i className="ri-logout-box-r-line ms-2 ri-16px"></i>
-                    </a>
+                    </button>
                   </div>
                 </li>
               </ul>

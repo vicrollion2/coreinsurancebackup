@@ -1,211 +1,241 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import Image from 'next/image';
 
 const Sidebaragent = () => {
-
   const router = useRouter();
+  const [activeMenu, setActiveMenu] = useState(null); // State to track the active top-level menu
+  const [isHeadAgentStored, setIsHeadAgentStored] = useState(false);
+  const [agentId, setAgentId] = useState(null);
 
-  const [activeMenu, setActiveMenu] = useState(null);
+  useEffect(() => {
+    const storedIsAgentHead = localStorage.getItem('isAgentHead');
+    if (storedIsAgentHead === 'true') {
+      setIsHeadAgentStored(true);
+    }
+    const user = localStorage.getItem('user');
+    if (user) {
+      const parsedUser = JSON.parse(user);
+      setAgentId(parsedUser?.id);
+    }
+  }, []);
+
+  const handleMenuItemClick = (menuItem) => {
+    setActiveMenu(menuItem);
+  };
 
   const toggleSubMenu = (menu) => {
     setActiveMenu((prev) => (prev === menu ? null : menu));
   };
 
   const handleLogout = () => {
-    // Clear session data or perform any other logout logic here
-    // For example:
-    // localStorage.removeItem('token');
-    // or API call to log out
-  
-    // Redirect to the login page
+    // Clear session data
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    localStorage.removeItem('role');
+    localStorage.removeItem('department');
+    localStorage.removeItem('subunit');
+    localStorage.removeItem('isAgent');
+    localStorage.removeItem('isApproved');
+    localStorage.removeItem('hasLicense');
+    localStorage.removeItem('isAgentHead');
+
     router.push('/auth/login');
   };
 
+  const dashboardLink = isHeadAgentStored ? '/dashboard/agents/admindashboard' : '/dashboard/agents';
+  const analyticDashboardLink = agentId ? `/dashboard/agents/agents/${agentId}` : '#'; // Corrected link
 
 
   return (
     <aside id="layout-menu" className="layout-menu menu-vertical menu bg-menu-theme">
-      <div className="app-brand demo" style={{ marginBottom: '60px', marginTop: '40px' }}> {/* Add margin to move logo down */}
+      <div className="app-brand demo" style={{ marginBottom: '60px', marginTop: '40px' }}>
         <a href="#" className="app-brand-link">
           <span className="app-brand-logo demo">
-          <a href="#" className="auth-cover-brand d-flex align-items-center gap-2">
-         <Image src="/assets/img/favicon/logosa.png" width= {170} height={0} layout="intrinsic"/>
-         </a>
-        </span>
-        
+            <a href="#" className="auth-cover-brand d-flex align-items-center gap-2">
+              <Image src="/assets/img/favicon/logosa.png" width={170} height={0} layout="intrinsic" alt="Logo" />
+            </a>
+          </span>
         </a>
       </div>
-  
+
       <div className="menu-inner-shadow"></div>
-  
+
       <ul className="menu-inner py-1">
-        <li className="menu-item active">
-        <Link href="/dashboard/agents" legacyBehavior>
-          <a className="menu-link">
-            <i className="menu-icon tf-icons ri-home-smile-line"></i>
-            <div data-i18n="Dashboard">Dashboard</div>
-          </a>
+        <li
+          className={`menu-item ${activeMenu === 'dashboard' || router.pathname === '/dashboard/agents' || router.pathname === '/dashboard/agents/admindashboard' ? 'active' : ''}`}
+          onClick={() => handleMenuItemClick('dashboard')}
+        >
+          <Link href={dashboardLink} legacyBehavior>
+            <a className="menu-link">
+              <i className="menu-icon tf-icons ri-home-smile-line"></i>
+              <div data-i18n="Dashboard">Dashboard</div>
+            </a>
           </Link>
         </li>
-  
-        <li className="menu-header mt-5">
-          <span className="menu-header-text" data-i18n="User Management">
-            User Management
-          </span>
+
+     {/* Analytic Dashboard */}
+<li
+  className={`menu-item ${router.pathname.startsWith('/dashboard/agents/agents') || activeMenu === 'analytic-dashboard' ? 'active' : ''}`}
+  onClick={() => handleMenuItemClick('analytic-dashboard')}
+>
+  <Link href={analyticDashboardLink} legacyBehavior>
+    <a className="menu-link">
+      <i className="menu-icon tf-icons ri-bar-chart-line"></i>
+      <div data-i18n="Analytic Dashboard">Analytic Dashboard</div>
+    </a>
+  </Link>
+</li>
+
+
+         {/* Approvals - Visible only for Head Agents */}
+         {isHeadAgentStored && (
+          <>
+            <li className="menu-header mt-5">
+              <span className="menu-header-text" data-i18n="Approvals">Agent Management</span>
+            </li>
+            <li
+              className={`menu-item ${activeMenu === 'agent-approvals' || router.pathname === '/dashboard/agents/approvals/agents' ? 'active' : ''}`}
+              onClick={() => handleMenuItemClick('agent-approvals')}
+            >
+              <Link href="/dashboard/agents/approvals/agents" legacyBehavior>
+                <a className="menu-link">
+                  <i className="menu-icon tf-icons ri-bill-line"></i>
+                  <div data-i18n="Agent Approvals">Agent Approvals</div>
+                </a>
+              </Link>
+            </li>
+
+            <li
+          className={`menu-item ${activeMenu === 'manage-agent-policies' || router.pathname === '/dashboard/agents/policies/manageagentpolicy' ? 'active' : ''}`}
+          onClick={() => handleMenuItemClick('manage-agent-policies')}
+        >
+          <Link href="/dashboard/agents/policies/manageagentpolicy" legacyBehavior>
+            <a className="menu-link">
+              <i className="menu-icon tf-icons ri-bill-line"></i>
+              <div data-i18n="Manage Agent Policies">Manage Agent Policies</div>
+            </a>
+          </Link>
         </li>
-  
-        {/* Customers Menu */}
-        <li className={`menu-item ${activeMenu === 'customers' ? 'open' : ''}`}>
-          <a
-            onClick={() => toggleSubMenu('customers')}
-            className="menu-link menu-toggle"
-          >
-            <i className="menu-icon tf-icons ri-user-line"></i>
-            <div data-i18n="Customers">Customers</div>
+          </>
+        )}
+
+     
+
+
+        <li className="menu-header mt-5">
+          <span className="menu-header-text" data-i18n="Policy Management">Product Management</span>
+        </li>
+
+        <li
+          className={`menu-item ${activeMenu === 'manage-policies' || router.pathname === '/dashboard/agents/policies/managepolicy' ? 'active' : ''}`}
+          onClick={() => handleMenuItemClick('manage-policies')}
+        >
+          <Link href="/dashboard/agents/policies/managepolicy" legacyBehavior>
+            <a className="menu-link">
+              <i className="menu-icon tf-icons ri-bill-line"></i>
+              <div data-i18n="Manage My Policies">Manage My Policies</div>
+            </a>
+          </Link>
+        </li>
+        <li
+          className={`menu-item ${activeMenu === 'buy-policy' || router.pathname === '/dashboard/agents/policies' ? 'active' : ''}`}
+          onClick={() => handleMenuItemClick('buy-policy')}
+        >
+          <Link href="/dashboard/agents/policies" legacyBehavior>
+            <a className="menu-link">
+              <i className="menu-icon tf-icons ri-bill-line"></i>
+              <div data-i18n="Buy Policy">Buy Policy</div>
+            </a>
+          </Link>
+        </li>
+
+        {/* Approvals - Visible only for Head Agents 
+
+        <li className="menu-header mt-5">
+          <span className="menu-header-text" data-i18n="Claim Management">Claim Management</span>
+        </li>
+
+        <li className={`menu-item ${activeMenu === 'claims-main' ? 'open active' : ''}`}>
+          <a onClick={() => toggleSubMenu('claims-main')} className="menu-link menu-toggle">
+            <i className="menu-icon tf-icons ri-bill-line"></i>
+            <div data-i18n="Claims">Claims</div>
           </a>
           <ul className="menu-sub">
-            <li className="menu-item">
+            <li className={`menu-item ${activeMenu === 'pending-claims' ? 'active' : ''}`} onClick={() => handleMenuItemClick('pending-claims')}>
               <a href="#" className="menu-link">
-                <div data-i18n="All Customers">All Customers</div>
+                <div data-i18n="Pending Claims">Pending Claims</div>
               </a>
             </li>
-            <li className="menu-item">
+            <li className={`menu-item ${activeMenu === 'processing-claims' ? 'active' : ''}`} onClick={() => handleMenuItemClick('processing-claims')}>
               <a href="#" className="menu-link">
-                <div data-i18n="Profile">Profile</div>
+                <div data-i18n="Processing Claims">Processing Claims</div>
+              </a>
+            </li>
+            <li className={`menu-item ${activeMenu === 'completed-claims' ? 'active' : ''}`} onClick={() => handleMenuItemClick('completed-claims')}>
+              <a href="#" className="menu-link">
+                <div data-i18n="Completed Claims">Completed Claims</div>
+              </a>
+            </li>
+            <li className={`menu-item ${activeMenu === 'declined-claims' ? 'active' : ''}`} onClick={() => handleMenuItemClick('declined-claims')}>
+              <a href="#" className="menu-link">
+                <div data-i18n="Declined Claims">Declined Claims</div>
               </a>
             </li>
           </ul>
         </li>
-  
-  
+
        
 
-        {/* Brokers Menu */}
-    
-        <li class="menu-header mt-5">
-              <span class="menu-header-text" data-i18n="Policy Management">Product Management</span>
-            </li>
+        <li className="menu-header mt-5">
+          <span className="menu-header-text" data-i18n="Reports & Analytics">Reports & Analytics</span>
+        </li>
+        <li className={`menu-item ${activeMenu === 'customers-report' ? 'active' : ''}`} onClick={() => handleMenuItemClick('customers-report')}>
+          <a href="#" className="menu-link">
+            <i className="menu-icon tf-icons ri-bar-chart-2-line"></i>
+            <div data-i18n="Customers">Customers</div>
+          </a>
+        </li>
+        <li className={`menu-item ${activeMenu === 'policies-report' ? 'active' : ''}`} onClick={() => handleMenuItemClick('policies-report')}>
+          <a href="#" className="menu-link">
+            <i className="menu-icon tf-icons ri-map-2-line"></i>
+            <div data-i18n="Policies">Policies</div>
+          </a>
+        </li>
+        <li className={`menu-item ${activeMenu === 'claims-report' ? 'active' : ''}`} onClick={() => handleMenuItemClick('claims-report')}>
+          <a href="#" className="menu-link">
+            <i className="menu-icon tf-icons ri-map-2-line"></i>
+            <div data-i18n="Claims">Claims</div>
+          </a>
+        </li>
+
+         */}
+
+        <li className="menu-header mt-5">
+          <span className="menu-header-text" data-i18n="Settings">Settings</span>
+        </li>
+        <li className={`menu-item ${activeMenu === 'general-settings' ? 'active' : ''}`} onClick={() => handleMenuItemClick('general-settings')}>
+
+        <Link href="/dashboard/agents/profile" legacyBehavior>
+            <a className="menu-link">
+              <i className="menu-icon tf-icons ri-lifebuoy-line"></i>
+              <div data-i18n="Profile">Profile</div>
+            </a>
+          </Link>
+         
+        </li>
         
-            <li class="menu-item">
-                        
-                <li class="menu-item">
-                <Link href="/dashboard/agents/policies/managepolicy" legacyBehavior>
-                  <a href="#" class="menu-link">
-				  <i class="menu-icon tf-icons ri-bill-line"></i>
-                    <div data-i18n="Manage Policies">Manage Policies</div>
-                  </a>
-                  </Link>
-                </li>
-                <li class="menu-item">
-                <Link href="/dashboard/agents/policies" legacyBehavior>
-                  <a href="#" class="menu-link">
-				  <i class="menu-icon tf-icons ri-bill-line"></i>
-                    <div data-i18n="Create Policy">Buy Policy</div>
-                  </a>
-                  </Link>
-                </li>
-               
-            </li>
 
+        <li className={`menu-item ${activeMenu === 'logout' ? 'active' : ''}`} onClick={() => handleMenuItemClick('logout')}>
+          <a onClick={handleLogout} className="menu-link cursor-pointer">
+            <i className="menu-icon tf-icons ri-article-line"></i>
+            <div data-i18n="Log out">Log out</div>
+          </a>
+        </li>
        
-			
-		
-            <li class="menu-header mt-5">
-              <span class="menu-header-text" data-i18n="Claim Management">Claim Management</span>
-            </li>
-      
-            <li class="menu-item">
-              <a href="#" class="menu-link">
-                <i class="menu-icon tf-icons ri-bill-line"></i>
-                <div data-i18n="Claims">Claims</div>
-              </a>
-             
-                <li class="menu-item">
-                  <a href="#" class="menu-link">
-				  <i class="menu-icon tf-icons ri-bill-line"></i>
-                    <div data-i18n="Pending Claims">Pending Claims</div>
-                  </a>
-                </li>
-				
-				   <li class="menu-item">
-                  <a href="#" class="menu-link">
-				  <i class="menu-icon tf-icons ri-bill-line"></i>
-                    <div data-i18n="Processing Claims">Processing Claims</div>
-                  </a>
-                </li>
-				
-				<li class="menu-item">
-                  <a href="#" class="menu-link">
-				  <i class="menu-icon tf-icons ri-bill-line"></i>
-                    <div data-i18n="Completed Claims">Completed Claims</div>
-                  </a>
-                </li>
-				
-				<li class="menu-item">
-                  <a href="#" class="menu-link">
-				  <i class="menu-icon tf-icons ri-bill-line"></i>
-                    <div data-i18n="Declined Claims">Declined Claims</div>
-                  </a>
-                </li>
-               
-               
-            </li>
-
-
-            <li class="menu-header mt-5">
-              <span class="menu-header-text" data-i18n="Reports & Analytics">Reports & Analytics</span>
-            </li>
-            <li class="menu-item">
-              <a href="#" class="menu-link">
-              <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
-                <div data-i18n="Customers">Customers</div>
-              </a>
-            </li>
-            
-            
-            <li class="menu-item">
-              <a href="#" class="menu-link">
-                <i class="menu-icon tf-icons ri-map-2-line"></i>
-                <div data-i18n="Policies">Policies</div>
-              </a>
-            </li>
-			   <li class="menu-item">
-              <a href="#" class="menu-link">
-                <i class="menu-icon tf-icons ri-map-2-line"></i>
-                <div data-i18n="Claims">Claims</div>
-              </a>
-            </li>
-
-          
-            <li class="menu-header mt-5">
-              <span class="menu-header-text" data-i18n="Misc">Settings</span>
-            </li>
-            <li class="menu-item">
-              <a href="#" target="_blank" class="menu-link">
-                <i class="menu-icon tf-icons ri-lifebuoy-line"></i>
-                <div data-i18n="Support">General</div>
-              </a>
-            </li>
-            <li class="menu-item">
-              <a
-                href="#"
-                target="_blank"
-                class="menu-link">
-                <i class="menu-icon tf-icons ri-article-line"></i>
-                <div data-i18n="Documentation">Configuration</div>
-              </a>
-            </li>
-
-            <li className="menu-item">
-      <a href="#" onClick={handleLogout} className="menu-link">
-        <i className="menu-icon tf-icons ri-article-line"></i>
-        <div data-i18n="Log out">Log out</div>
-      </a>
-    </li>
-          </ul>
-        </aside>
+      </ul>
+    </aside>
   );
 };
 

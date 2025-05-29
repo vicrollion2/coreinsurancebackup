@@ -1,6 +1,12 @@
 import React from 'react';
+import Link from 'next/link'; // Import the Link component
 
 export const HighestSoldPoliciesCard = ({ timeFramed, timeframe, timeFrames, formatAmount, setTimeFramed, highestSoldPolicies }) => {
+
+  const pathParts = typeof window !== 'undefined' ? window.location.pathname.split('/').filter(part => part !== '') : [];
+  const modulePath = pathParts[0] === 'dashboard' && pathParts.length > 1 ? `/${pathParts[0]}/${pathParts[1]}` : (pathParts[0] === 'dashboard' ? `/${pathParts[0]}` : '');
+
+
   return (
     <div className="col-lg-6 col-xxl-4 order-2 order-xxl-2">
       <div className="card h-100">
@@ -43,16 +49,25 @@ export const HighestSoldPoliciesCard = ({ timeFramed, timeframe, timeFrames, for
               highestSoldPolicies.map((policy, index) => (
                 <li className="d-flex mb-6 pb-1" key={index}>
                   <div className="avatar flex-shrink-0 me-3">
+                  <Link href={`${modulePath}/customers/${policy.user?.id}?customerId=${policy.user?.id}`} passHref legacyBehavior>
+                
                     <span className="avatar-initial bg-label-primary rounded">
                       {policy.user?.firstname.charAt(0).toUpperCase()}
                       {policy.user?.lastname.charAt(0).toUpperCase()}
                     </span>
+                    </Link>
                   </div>
                   <div className="d-flex w-100 flex-wrap align-items-center justify-content-between gap-2">
                     <div className="me-2">
-                      <h6 className="mb-0 fw-normal">
-                        {policy.user?.firstname} {policy.user?.lastname}
-                      </h6>
+
+                    <Link href={`${modulePath}/customers/${policy.user?.id}?customerId=${policy.user?.id}`} passHref legacyBehavior>
+  <a style={{ color: 'inherit', textDecoration: 'none', cursor: 'pointer' }}>
+  <h6 className="mb-0 fw-normal">{policy.user?.firstname} {policy.user?.lastname}</h6>
+  </a>
+</Link>
+            
+                   
+                    
                       <small className="text-muted">{policy.product?.name || 'N/A'}</small>
                     </div>
                     <div className="user-progress">

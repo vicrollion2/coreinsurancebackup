@@ -143,14 +143,14 @@ const Sidebar = () => {
 
 
             <li class="menu-header mt-5">
-              <span class="menu-header-text" data-i18n="Policy Management">Underwriting</span>
+              <span class="menu-header-text" data-i18n="Underwriting">Underwriting</span>
             </li>
         
             <li class="menu-item">
             <Link href="/dashboard/underwriters/underwriting/manage" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bill-line"></i>
-                    <div data-i18n="Buy Policy">Manage Underwriting</div>
+                    <div data-i18n="Manage Underwriting">Manage Underwriting</div>
                   </a>
                   </Link>
              
@@ -163,7 +163,7 @@ const Sidebar = () => {
             <Link href="/dashboard/underwriters/underwriting/manageextended" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bill-line"></i>
-                    <div data-i18n="Buy Policy">Manage Extended Covers</div>
+                    <div data-i18n="Manage Extended Covers">Manage Extended Covers</div>
                   </a>
                   </Link>
              
@@ -186,7 +186,7 @@ const Sidebar = () => {
                 <Link href="/dashboard/underwriters/claims/allclaims" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bill-line"></i>
-                    <div data-i18n="Buy Policy">Claims</div>
+                    <div data-i18n="Claims">Claims</div>
                   </a>
                   </Link>
                 </li>
@@ -195,7 +195,7 @@ const Sidebar = () => {
                 <Link href="/dashboard/underwriters/claims/pendingclaims" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bill-line"></i>
-                    <div data-i18n="Buy Policy">Pending Claims</div>
+                    <div data-i18n="Pending Claims">Pending Claims</div>
                   </a>
                   </Link>
              
@@ -205,7 +205,7 @@ const Sidebar = () => {
            <Link href="/dashboard/underwriters/claims/processingclaims" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bill-line"></i>
-                    <div data-i18n="Buy Policy">Processing Claims</div>
+                    <div data-i18n="Processing Claims">Processing Claims</div>
                   </a>
                   </Link>
                 </li>
@@ -214,7 +214,7 @@ const Sidebar = () => {
         <Link href="/dashboard/underwriters/claims/completedclaims" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bill-line"></i>
-                    <div data-i18n="Buy Policy">Completed Claims</div>
+                    <div data-i18n="Completed Claims">Completed Claims</div>
                   </a>
                   </Link>
                 </li>
@@ -223,7 +223,7 @@ const Sidebar = () => {
         <Link href="/dashboard/underwriters/claims/declinedclaims" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bill-line"></i>
-                    <div data-i18n="Buy Policy">Declined Claims</div>
+                    <div data-i18n="Declined Claims">Declined Claims</div>
                   </a>
                   </Link>
                 </li>
@@ -234,7 +234,7 @@ const Sidebar = () => {
 
 
             <li class="menu-header mt-5">
-              <span class="menu-header-text" data-i18n="Policy Management">Sales</span>
+              <span class="menu-header-text" data-i18n="Sales">Sales</span>
             </li>
         
             <li class="menu-item">
@@ -244,7 +244,7 @@ const Sidebar = () => {
                 <Link href="/dashboard/underwriters/invoices" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bill-line"></i>
-                    <div data-i18n="Buy Policy">Invoices</div>
+                    <div data-i18n="Invoices">Invoices</div>
                   </a>
                   </Link>
                 </li>
@@ -253,7 +253,7 @@ const Sidebar = () => {
                 <Link href="/dashboard/underwriters/policies/managepolicy" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bill-line"></i>
-                    <div data-i18n="Buy Policy">Credit Notes</div>
+                    <div data-i18n="Credit Notes">Credit Notes</div>
                   </a>
                   </Link>
                 </li>
@@ -280,7 +280,7 @@ const Sidebar = () => {
                 <Link href="/dashboard/underwriters/reports/customers" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
-                    <div data-i18n="Buy Policy">Customers</div>
+                    <div data-i18n="Customers">Customers</div>
                   </a>
                   </Link>
                 </li>
@@ -289,7 +289,7 @@ const Sidebar = () => {
                 <Link href="/dashboard/underwriters/reports/marketers" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
-                    <div data-i18n="Buy Policy">Marketers</div>
+                    <div data-i18n="Marketers">Marketers</div>
                   </a>
                   </Link>
                 </li>
@@ -298,7 +298,7 @@ const Sidebar = () => {
                 <Link href="/dashboard/underwriters/reports/agents" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
-                    <div data-i18n="Buy Policy">Agents</div>
+                    <div data-i18n="Agents">Agents</div>
                   </a>
                   </Link>
                 </li>
@@ -307,7 +307,7 @@ const Sidebar = () => {
                 <Link href="/dashboard/underwriters/reports/brokers" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
-                    <div data-i18n="Buy Policy">Brokers</div>
+                    <div data-i18n="Brokers">Brokers</div>
                   </a>
                   </Link>
                 </li>
@@ -316,7 +316,7 @@ const Sidebar = () => {
                 <Link href="/dashboard/underwriters/reports/policy" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
-                    <div data-i18n="Buy Policy">Policies</div>
+                    <div data-i18n="Policies">Policies</div>
                   </a>
                   </Link>
                 </li>
@@ -326,7 +326,7 @@ const Sidebar = () => {
                 <Link href="/dashboard/underwriters/reports/claims" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
-                    <div data-i18n="Buy Policy">Claims</div>
+                    <div data-i18n="Claims">Claims</div>
                   </a>
                   </Link>
                 </li>
@@ -336,7 +336,7 @@ const Sidebar = () => {
 
           
             <li class="menu-header mt-5">
-              <span class="menu-header-text" data-i18n="Misc">Settings</span>
+              <span class="menu-header-text" data-i18n="Settings">Settings</span>
             </li>
            
 
@@ -345,7 +345,7 @@ const Sidebar = () => {
         <Link href="/dashboard/underwriters/general/business" legacyBehavior>
           <a className="menu-link">
           <i class="menu-icon tf-icons ri-lifebuoy-line"></i>
-                <div data-i18n="Support">General</div>
+                <div data-i18n="General">General</div>
           </a>
           </Link>
   </li>
@@ -357,7 +357,7 @@ const Sidebar = () => {
                 target="_blank"
                 class="menu-link">
                 <i class="menu-icon tf-icons ri-article-line"></i>
-                <div data-i18n="Documentation">Configuration</div>
+                <div data-i18n="Configuration">Configuration</div>
               </a>
             </li>
 

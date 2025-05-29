@@ -19,8 +19,10 @@ const SignupPage = () => {
     address: '',
     password: '',
     confirmPassword: '',
-
   });
+
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
 
   const [modalState, setModalState] = useState({
@@ -83,7 +85,7 @@ const SignupPage = () => {
         isSuccess: false,
         message: validationError,
       });
-      return;          // ⛔️ stop here – don’t continue
+      return;                 // ⛔️ stop here – don’t continue
     }
 
 
@@ -94,6 +96,7 @@ const SignupPage = () => {
       phone: formData.phone,
       email: formData.email,
       address: formData.address,
+      role: formData.role, // Save the selected role
       password: formData.password,
     };
     formDataStore.setUserInfo(userData);
@@ -225,7 +228,6 @@ const SignupPage = () => {
                     />
                     <label htmlFor="password">Address</label>
                   </div>
-
                 </div>
               </div>
             </div>
@@ -237,7 +239,7 @@ const SignupPage = () => {
                 <div className="input-group input-group-merge">
                   <div className="form-floating form-floating-outline">
                     <input
-                      type="password"
+                      type={showPassword ? 'text' : 'password'}
                       id="password"
                       className="form-control"
                       name="password"
@@ -248,8 +250,11 @@ const SignupPage = () => {
                     />
                     <label htmlFor="password">Password</label>
                   </div>
-                  <span className="input-group-text cursor-pointer">
-                    <i className="ri-eye-off-line"></i>
+                  <span
+                    className="input-group-text cursor-pointer"
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    <i className={`ri-${showPassword ? 'eye-line' : 'eye-off-line'}`}></i>
                   </span>
                 </div>
               </div>
@@ -261,7 +266,7 @@ const SignupPage = () => {
                 <div className="input-group input-group-merge">
                   <div className="form-floating form-floating-outline">
                     <input
-                      type="password"
+                      type={showConfirmPassword ? 'text' : 'password'}
                       id="confirmPassword"
                       className="form-control"
                       name="confirmPassword"
@@ -272,8 +277,11 @@ const SignupPage = () => {
                     />
                     <label htmlFor="confirmPassword">Confirm Password</label>
                   </div>
-                  <span className="input-group-text cursor-pointer">
-                    <i className="ri-eye-off-line"></i>
+                  <span
+                    className="input-group-text cursor-pointer"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  >
+                    <i className={`ri-${showConfirmPassword ? 'eye-line' : 'eye-off-line'}`}></i>
                   </span>
                 </div>
               </div>

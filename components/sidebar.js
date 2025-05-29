@@ -27,7 +27,7 @@ const Sidebar = () => {
 
   return (
     <aside id="layout-menu" className="layout-menu menu-vertical menu bg-menu-theme">
-      <div className="app-brand demo" style={{ marginBottom: '0px', marginTop: '40px' }}> {/* Add margin to move logo down */}
+      <div className="app-brand demo" style={{ marginBottom: '40px', marginTop: '40px' }}> {/* Add margin to move logo down */}
         <a href="#" className="app-brand-link">
           <span className="app-brand-logo demo">
           <a href="#" className="auth-cover-brand d-flex align-items-center gap-2">
@@ -130,7 +130,7 @@ const Sidebar = () => {
             <Link href="/dashboard/superadmin/approvals/agents" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bill-line"></i>
-                    <div data-i18n="Create Policy">Approvals</div>
+                    <div data-i18n="Approvals">Approvals</div>
                   </a>
                   </Link>
              
@@ -248,7 +248,7 @@ const Sidebar = () => {
 
 
             <li class="menu-header mt-5">
-              <span class="menu-header-text" data-i18n="Policy Management">Finance</span>
+              <span class="menu-header-text" data-i18n="Finance">Finance</span>
             </li>
         
             <li class="menu-item">
@@ -292,7 +292,7 @@ const Sidebar = () => {
                 <Link href="/dashboard/superadmin/reports/customers" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
-                    <div data-i18n="Buy Policy">Customers</div>
+                    <div data-i18n="Customers">Customers</div>
                   </a>
                   </Link>
                 </li>
@@ -301,7 +301,7 @@ const Sidebar = () => {
                 <Link href="/dashboard/superadmin/reports/marketers" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
-                    <div data-i18n="Buy Policy">Marketers</div>
+                    <div data-i18n="Marketers">Marketers</div>
                   </a>
                   </Link>
                 </li>
@@ -310,7 +310,7 @@ const Sidebar = () => {
                 <Link href="/dashboard/superadmin/reports/agents" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
-                    <div data-i18n="Buy Policy">Agents</div>
+                    <div data-i18n="Agents">Agents</div>
                   </a>
                   </Link>
                 </li>
@@ -319,7 +319,7 @@ const Sidebar = () => {
                 <Link href="/dashboard/superadmin/reports/brokers" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
-                    <div data-i18n="Buy Policy">Brokers</div>
+                    <div data-i18n="Brokers">Brokers</div>
                   </a>
                   </Link>
                 </li>
@@ -328,7 +328,7 @@ const Sidebar = () => {
                 <Link href="/dashboard/superadmin/reports/policy" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
-                    <div data-i18n="Buy Policy">Policies</div>
+                    <div data-i18n="Policies">Policies</div>
                   </a>
                   </Link>
                 </li>
@@ -338,7 +338,7 @@ const Sidebar = () => {
                 <Link href="/dashboard/superadmin/reports/claims" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
-                    <div data-i18n="Buy Policy">Claims</div>
+                    <div data-i18n="Claims">Claims</div>
                   </a>
                   </Link>
                 </li>
@@ -348,7 +348,7 @@ const Sidebar = () => {
 
           
             <li class="menu-header mt-5">
-              <span class="menu-header-text" data-i18n="Misc">Settings</span>
+              <span class="menu-header-text" data-i18n="Settings">Settings</span>
             </li>
            
 
@@ -357,7 +357,7 @@ const Sidebar = () => {
         <Link href="/dashboard/superadmin/general/business" legacyBehavior>
           <a className="menu-link">
           <i class="menu-icon tf-icons ri-lifebuoy-line"></i>
-                <div data-i18n="Support">General</div>
+                <div data-i18n="General">General</div>
           </a>
           </Link>
   </li>
@@ -369,7 +369,7 @@ const Sidebar = () => {
                 target="_blank"
                 class="menu-link">
                 <i class="menu-icon tf-icons ri-article-line"></i>
-                <div data-i18n="Documentation">Configuration</div>
+                <div data-i18n="Configuration">Configuration</div>
               </a>
             </li>
 

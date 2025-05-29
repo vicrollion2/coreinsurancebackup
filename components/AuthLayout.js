@@ -49,7 +49,7 @@ const AuthLayout = ({ children, title, subtitle, page }) => {
 
       <div className="authentication-wrapper authentication-cover">
         <a className="auth-cover-brand d-flex align-items-center gap-2">
-          <img src="/assets/img/favicon/logosa.png" alt="Logo" width={200} height={70} />
+          <img src="/assets/img/favicon/logosa.png" alt="Logo" width={200} height={90} />
         </a>
 
         <div className="authentication-inner row m-0">

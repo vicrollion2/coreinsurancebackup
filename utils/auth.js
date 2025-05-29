@@ -77,7 +77,8 @@ export const login = async (email, password, router) => {
 
             let targetPath = '/dashboard/default'; // Fallback
 
-            if (roleId === 8) {
+            if (roleId === "8" || roleId === "9" || roleId === "10" || roleId === "11") {
+                localStorage.setItem('isAgentHead', JSON.stringify(true));
                 targetPath = '/dashboard/agents/admindashboard';
             } else if (roleRoutes[department]) {
                 targetPath = roleRoutes[department][0];
