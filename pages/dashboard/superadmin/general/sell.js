@@ -26,7 +26,7 @@ const ProductCategoryVisibilitySettings = () => {
       products.flatMap(mainCategory => [
         mainCategory,
         ...(mainCategory.subcategories || []),
-      ]).filter(cat => assignedVisibility.some(item => item.id === cat.id && (item.agents === 1 || item.brokers === 1)))
+      ]).filter(cat => assignedVisibility.some(item => item.id === cat.id && (item.agents === "1" || item.brokers === "1")))
     );
   }, [products, assignedVisibility]);
 
@@ -106,7 +106,7 @@ const ProductCategoryVisibilitySettings = () => {
     if (showForm) {
       const initiallyChecked = new Set();
       products.flatMap(p => [p, ...p.subcategories]).forEach(cat => {
-        if (assignedVisibility.find(item => item.id === cat.id && item[newApplyTo === 'agent' ? 'agents' : 'brokers'] === 1)) {
+        if (assignedVisibility.find(item => item.id === cat.id && item[newApplyTo === 'agent' ? 'agents' : 'brokers'] === "1")) {
           initiallyChecked.add(cat.id);
         }
       });
@@ -159,7 +159,7 @@ const ProductCategoryVisibilitySettings = () => {
     if (!showForm) {
       const initiallyChecked = new Set();
       products.flatMap(p => [p, ...p.subcategories]).forEach(cat => {
-        if (assignedVisibility.find(item => item.id === cat.id && item[applyTo === 'agent' ? 'agents' : 'brokers'] === 1)) {
+        if (assignedVisibility.find(item => item.id === cat.id && item[applyTo === 'agent' ? 'agents' : 'brokers'] === "1")) {
           initiallyChecked.add(cat.id);
         }
       });
@@ -282,8 +282,8 @@ const ProductCategoryVisibilitySettings = () => {
                         {visibleCategoriesInTable.map(cat => (
                           <tr key={cat.id} style={{ fontWeight: cat.parent_id === null ? 'bold' : 'normal' }}>
                             <td>{cat.name}</td>
-                            <td>{assignedVisibility.find(item => item.id === cat.id && item.agents === 1) ? 'Yes' : 'No'}</td>
-                            <td>{assignedVisibility.find(item => item.id === cat.id && item.brokers === 1) ? 'Yes' : 'No'}</td>
+                            <td>{assignedVisibility.find(item => item.id === cat.id && item.agents === "1") ? 'Yes' : 'No'}</td>
+                            <td>{assignedVisibility.find(item => item.id === cat.id && item.brokers === "1") ? 'Yes' : 'No'}</td>
                           </tr>
                         ))}
                         {visibleCategoriesInTable.length === 0 && (

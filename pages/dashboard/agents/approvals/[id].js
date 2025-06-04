@@ -527,7 +527,7 @@ const AgentDetails = () => {
                       value="11"
                       className="form-radio h-5 w-5 text-indigo-600"
                       onChange={() => handleDesignationSelect(11)}
-                      checked={selectedDesignation === 11}
+                      checked={selectedDesignation === 5}
                     />
                     <label htmlFor="financial-advisor" className="ml-2 text-gray-700">Financial Advisor</label>
                   </div>
