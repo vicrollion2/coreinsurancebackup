@@ -18,6 +18,7 @@ const InnerNavigation = () => {
     { href: `${basePath}/general/commissions`, label: "Product Commission", icon: "ri-check-line" },
     { href: `${basePath}/general/usercommissions`, label: "User Commission", icon: "ri-check-line" },
     { href: `${basePath}/general/sell`, label: "Sell Insurance", icon: "ri-function-line" },
+    { href: `${basePath}/general/email`, label: "Emails", icon: "ri-function-line" },
     { href: `${basePath}/general/policies`, label: "Insurance", icon: "ri-function-line" },
     { href: `${basePath}/general/approval`, label: "Approvals", icon: "ri-check-line" },
     { href: `${basePath}/general/regions`, label: "Regions", icon: "ri-map-pin-line" },

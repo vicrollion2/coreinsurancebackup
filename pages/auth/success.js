@@ -12,7 +12,7 @@ const SignupSuccessPage = () => {
   return (
     <AuthLayout
       title="Registration Successful"
-      subtitle="Welcome to Standard Alliance Insurance"
+      subtitle="Welcome to Fortis Global Insurance"
       page="success"
     >
       <div className="container d-flex justify-content-center align-items-center min-vh-100">

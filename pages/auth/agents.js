@@ -121,7 +121,7 @@ const SignupPage = () => {
 
   return (
     <AuthLayout
-      title="Register - Standard Alliance Insurance"
+      title="Register - Fortis Global Insurance"
       subtitle="Sign in to your account"
       page="signup"
     >

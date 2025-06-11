@@ -12,7 +12,7 @@ const OTP = () => {
 
   return (
     <AuthLayout
-      title="Login - Standard Alliance Insurance"
+      title="Login - Fortis Global Insurance"
       subtitle="Enter OTP"
       page="otp"
     >

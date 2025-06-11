@@ -16,7 +16,7 @@ const ResetPage = () => {
 
   return (
     <AuthLayout
-      title="Reset Password - Standard Alliance Insurance"
+      title="Reset Password - Fortis Global Insurance"
       subtitle="Reset Password"
       page="resetpass"
     >

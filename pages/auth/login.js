@@ -26,7 +26,7 @@ const Login = () => {
 
   return (
     <AuthLayout
-      title="Login - Standard Alliance Insurance"
+      title="Login - Fortis Global Insurance"
       subtitle="Sign in to your account"
       page="login"
     >

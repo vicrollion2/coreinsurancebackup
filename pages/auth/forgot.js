@@ -13,7 +13,7 @@ const Forgot = () => {
 
   return (
     <AuthLayout
-      title="Login - Standard Alliance Insurance"
+      title="Login - Fortis Global Insurance"
       subtitle="Reset Your Password"
       page="forgot"
     >
