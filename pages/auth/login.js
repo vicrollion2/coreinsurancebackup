@@ -32,7 +32,7 @@ const Login = () => {
     >
       <div className="d-flex justify-content-center align-items-center min-vh-100 pb-5">
         <div className="w-100 w-md-400 p-4">
-          <h4 className="mb-1 text-center">Welcome to Standard Alliance!</h4>
+          <h4 className="mb-1 text-center">Welcome to Fortis Global Insurance!</h4>
           <p className="mb-5 text-center">Please sign-in to your account</p>
 
           <form id="formAuthentication" className="mb-5 pt-5" onSubmit={handleLogin}>
