@@ -29,6 +29,17 @@ const Sidebaragent = () => {
     setActiveMenu((prev) => (prev === menu ? null : menu));
   };
 
+    const handleMenuClick = () => {
+      // Close sidebar
+      document.body.classList.remove('layout-menu-expanded');
+    
+      // Hide overlay
+      const overlay = document.querySelector('.layout-overlay');
+      if (overlay) {
+        overlay.classList.remove('d-block');
+      }
+    };
+
   const handleLogout = () => {
     // Clear session data
     localStorage.removeItem('token');
@@ -50,7 +61,7 @@ const Sidebaragent = () => {
 
   return (
     <aside id="layout-menu" className="layout-menu menu-vertical menu bg-menu-theme">
-      <div className="app-brand demo" style={{ marginBottom: '60px', marginTop: '40px' }}>
+      <div className="app-brand demo" style={{ marginBottom: '60px', marginTop: '80px' }}>
         <a href="#" className="app-brand-link">
           <span className="app-brand-logo demo">
             <a href="#" className="auth-cover-brand d-flex align-items-center gap-2">
@@ -67,8 +78,8 @@ const Sidebaragent = () => {
           className={`menu-item ${activeMenu === 'dashboard' || router.pathname === '/dashboard/agents' || router.pathname === '/dashboard/agents/admindashboard' ? 'active' : ''}`}
           onClick={() => handleMenuItemClick('dashboard')}
         >
-          <Link href={dashboardLink} legacyBehavior>
-            <a className="menu-link">
+          <Link href={dashboardLink}  legacyBehavior>
+            <a className="menu-link" onClick={handleMenuClick}>
               <i className="menu-icon tf-icons ri-home-smile-line"></i>
               <div data-i18n="Dashboard">Dashboard</div>
             </a>
@@ -80,8 +91,8 @@ const Sidebaragent = () => {
   className={`menu-item ${router.pathname.startsWith('/dashboard/agents/agents') || activeMenu === 'analytic-dashboard' ? 'active' : ''}`}
   onClick={() => handleMenuItemClick('analytic-dashboard')}
 >
-  <Link href={analyticDashboardLink} legacyBehavior>
-    <a className="menu-link">
+  <Link href={analyticDashboardLink}  legacyBehavior>
+    <a className="menu-link" onClick={handleMenuClick}>
       <i className="menu-icon tf-icons ri-bar-chart-line"></i>
       <div data-i18n="Analytic Dashboard">Analytic Dashboard</div>
     </a>
@@ -99,8 +110,8 @@ const Sidebaragent = () => {
               className={`menu-item ${activeMenu === 'agent-approvals' || router.pathname === '/dashboard/agents/approvals/agents' ? 'active' : ''}`}
               onClick={() => handleMenuItemClick('agent-approvals')}
             >
-              <Link href="/dashboard/agents/approvals/agents" legacyBehavior>
-                <a className="menu-link">
+              <Link href="/dashboard/agents/approvals/agents"  legacyBehavior>
+                <a className="menu-link" onClick={handleMenuClick}>
                   <i className="menu-icon tf-icons ri-bill-line"></i>
                   <div data-i18n="Agent Approvals">Agent Approvals</div>
                 </a>
@@ -111,8 +122,8 @@ const Sidebaragent = () => {
           className={`menu-item ${activeMenu === 'manage-agent-policies' || router.pathname === '/dashboard/agents/policies/manageagentpolicy' ? 'active' : ''}`}
           onClick={() => handleMenuItemClick('manage-agent-policies')}
         >
-          <Link href="/dashboard/agents/policies/manageagentpolicy" legacyBehavior>
-            <a className="menu-link">
+          <Link href="/dashboard/agents/policies/manageagentpolicy"  legacyBehavior>
+            <a className="menu-link" onClick={handleMenuClick}>
               <i className="menu-icon tf-icons ri-bill-line"></i>
               <div data-i18n="Manage Agent Policies">Manage Agent Policies</div>
             </a>
@@ -132,8 +143,8 @@ const Sidebaragent = () => {
           className={`menu-item ${activeMenu === 'manage-policies' || router.pathname === '/dashboard/agents/policies/managepolicy' ? 'active' : ''}`}
           onClick={() => handleMenuItemClick('manage-policies')}
         >
-          <Link href="/dashboard/agents/policies/managepolicy" legacyBehavior>
-            <a className="menu-link">
+          <Link href="/dashboard/agents/policies/managepolicy"  legacyBehavior>
+            <a className="menu-link" onClick={handleMenuClick}>
               <i className="menu-icon tf-icons ri-bill-line"></i>
               <div data-i18n="Manage My Policies">Manage My Policies</div>
             </a>
@@ -143,8 +154,8 @@ const Sidebaragent = () => {
           className={`menu-item ${activeMenu === 'buy-policy' || router.pathname === '/dashboard/agents/policies' ? 'active' : ''}`}
           onClick={() => handleMenuItemClick('buy-policy')}
         >
-          <Link href="/dashboard/agents/policies" legacyBehavior>
-            <a className="menu-link">
+          <Link href="/dashboard/agents/policies"  legacyBehavior>
+            <a className="menu-link" onClick={handleMenuClick}>
               <i className="menu-icon tf-icons ri-bill-line"></i>
               <div data-i18n="Buy Policy">Buy Policy</div>
             </a>
@@ -217,8 +228,8 @@ const Sidebaragent = () => {
         </li>
         <li className={`menu-item ${activeMenu === 'general-settings' ? 'active' : ''}`} onClick={() => handleMenuItemClick('general-settings')}>
 
-        <Link href="/dashboard/agents/profile" legacyBehavior>
-            <a className="menu-link">
+        <Link href="/dashboard/agents/profile"  legacyBehavior>
+            <a className="menu-link" onClick={handleMenuClick}>
               <i className="menu-icon tf-icons ri-lifebuoy-line"></i>
               <div data-i18n="Profile">Profile</div>
             </a>

@@ -27,7 +27,7 @@ const Sidebarmarketer = () => {
 
   return (
     <aside id="layout-menu" className="layout-menu menu-vertical menu bg-menu-theme">
-      <div className="app-brand demo" style={{ marginBottom: '80px', marginTop: '40px' }}> {/* Add margin to move logo down */}
+      <div className="app-brand demo" style={{ marginBottom: '80px', marginTop: '80px' }}> {/* Add margin to move logo down */}
         <a href="#" className="app-brand-link">
           <span className="app-brand-logo demo">
           <a href="#" className="auth-cover-brand d-flex align-items-center gap-2">

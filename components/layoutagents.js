@@ -1,11 +1,33 @@
 import NavBar from './navbar'; // Adjust the path if necessary
-
+import React, { useState, useEffect } from 'react';
 import Sidebaragent from './sidebaragents';
 import Footer from './Footer';
 import Head from 'next/head';
 import Script from 'next/script';
 
 const DashboardAgent = ({children}) => {
+
+
+  
+
+  useEffect(() => {
+    const overlay = document.querySelector('.layout-overlay');
+  
+    const handleOverlayClick = () => {
+      document.body.classList.remove('layout-menu-expanded');
+      overlay.classList.remove('d-block');
+    };
+  
+    if (overlay) {
+      overlay.addEventListener('click', handleOverlayClick);
+    }
+  
+    return () => {
+      if (overlay) {
+        overlay.removeEventListener('click', handleOverlayClick);
+      }
+    };
+  }, []);
 
 
     return (

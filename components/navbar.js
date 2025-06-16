@@ -55,9 +55,30 @@ const NavBar = ({ children }) => {
         id="layout-navbar"
       >
         <div className="layout-menu-toggle navbar-nav align-items-xl-center me-4 me-xl-0 d-xl-none">
-          <a className="nav-item nav-link px-0 me-xl-6" href="javascript:void(0)">
-            <i className="ri-menu-fill ri-22px"></i>
-          </a>
+        <a
+  className="nav-item nav-link px-0 me-xl-6"
+  href="#"
+  onClick={(e) => {
+    e.preventDefault();
+    
+    // Toggle the sidebar
+    document.body.classList.toggle('layout-menu-expanded');
+
+    const overlay = document.querySelector('.layout-overlay');
+    const isExpanded = document.body.classList.contains('layout-menu-expanded');
+
+    if (overlay) {
+      if (isExpanded) {
+        overlay.classList.add('d-block');  // Show overlay
+      } else {
+        overlay.classList.remove('d-block');  // Hide overlay
+      }
+    }
+  }}
+>
+  <i className="ri-menu-fill ri-22px"></i>
+</a>
+
         </div>
 
         <div className="navbar-nav-right d-flex align-items-center w-100" id="navbar-collapse">

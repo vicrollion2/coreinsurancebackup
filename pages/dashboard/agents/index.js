@@ -6,8 +6,8 @@ import { AgentPoliciesValueChart } from '@components/policies/agentpolicieschart
 import ClaimsTable from '@components/claims/claimstable';
 import { BarChart, Bar, PieChart, Pie, Cell,  XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid } from 'recharts';
 import Link from 'next/link';
-import { useState, useEffect } from 'react';
-import { FaCircle } from 'react-icons/fa';
+import { useState, useEffect, useCallback } from 'react';
+import { FaCircle, FaExclamationCircle } from 'react-icons/fa';
 
 import { fetchData, API_BASE_URL } from "@utils/api";
 import { formatAmount } from '@components/formatAmount'; 
@@ -19,6 +19,10 @@ const Index = () => {
   const [agentData, setAgentData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+    // States for reupload modal
+    const [showReuploadModal, setShowReuploadModal] = useState(false);
+    const [anyDocumentsNeedReupload, setAnyDocumentsNeedReupload] = useState(false);
+    const [issues, setIssues] = useState({ message: '', fields_to_reupload: [] });
 
   const [totalPolicies, setTotalPolicies] = useState(0);
   const [totalPremium, setTotalPremium] = useState(0);
@@ -134,6 +138,87 @@ const handlePolicyTypeChange = (type) => {
   setPolicyType(type);
 };
 
+// Inside fetchAgentDocuments function:
+
+const fetchAgentDocuments = useCallback(async () => {
+  setLoading(true);
+  setError(null);
+
+  try {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      setError("Authentication token not found.");
+      setLoading(false);
+      return;
+    }
+
+    const response = await fetch(`${API_BASE_URL}/agent/me/documents`, {
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    const data = await response.json();
+    console.log("--- fetchAgentDocuments API Response Data ---", data);
+
+    if (response.ok && data.success) {
+      // Set agentData to the entire 'data' payload from the API response.
+      // This 'data' payload now contains 'agent', 'documents', and 'issues'.
+      setAgentData(data.data); // Keep this as data.data, which is { agent: {...}, documents: {...}, issues: {...} }
+
+      // Correctly access the 'issues' object directly from the 'data.data' payload.
+      const apiIssues = data.data.issues; // <-- MODIFICATION HERE: Removed '?' for certainty
+
+      if (apiIssues &&
+          Array.isArray(apiIssues.fields_to_reupload) &&
+          apiIssues.fields_to_reupload.length > 0) {
+        console.log("Documents need reupload. Issues found:", apiIssues);
+        setAnyDocumentsNeedReupload(true);
+        setIssues(apiIssues);
+        setShowReuploadModal(true);
+      } else {
+        console.log("No documents need reupload");
+        setAnyDocumentsNeedReupload(false);
+        setIssues({ message: '', fields_to_reupload: [] });
+        setShowReuploadModal(false);
+      }
+    } else {
+      setError(data.message || "Failed to load your document information.");
+      setAnyDocumentsNeedReupload(false);
+      setShowReuploadModal(false);
+    }
+  } catch (err) {
+    console.error("Error fetching agent documents:", err);
+    setError(`Failed to load your document information: ${err.message}`);
+    setAnyDocumentsNeedReupload(false);
+    setShowReuploadModal(false);
+  } finally {
+    setLoading(false);
+  }
+}, []);
+
+useEffect(() => {
+        fetchAgentDocuments();
+    }, [fetchAgentDocuments]);
+
+// Add this helper function for formatting document names
+const formatDocumentName = (fieldName) => {
+  const nameMap = {
+    'id_card': 'ID Card',
+    'utility_bill': 'Utility Bill',
+    'passport_photo': 'Passport Photo',
+    'proof_of_education': 'Proof of Education',
+    'change_of_name': 'Change of Name',
+    'license_file': 'License File',
+    'guarantor_photo': 'Guarantor Photo',
+    'work_id_card': 'Work ID Card',
+    'guarantor_id_document': 'Guarantor ID Document',
+    'guarantor_utility_bill': 'Guarantor Utility Bill'
+  };
+  return nameMap[fieldName] || fieldName.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+};
 
 const fetchAgentData = async (endpoint) => {
   const token = localStorage.getItem('token');
@@ -337,6 +422,69 @@ useEffect(() => {
   return (
     <DashboardAgent>
 <div className="container-xxl flex-grow-1 container-p-y">
+{/* Reupload Document Modal */}
+{showReuploadModal && anyDocumentsNeedReupload && (
+          <div
+            className="modal" // Removed 'show' class here as we are manually controlling display
+            style={{
+              display: 'block', // Force display to block
+              backgroundColor: 'rgba(0,0,0,0.5)', // Dim background
+              position: 'fixed', // Position fixed to cover entire viewport
+              top: 0,
+              left: 0,
+              width: '100%',
+              height: '100%',
+              zIndex: 1050, // Ensure it's above other content
+              overflowX: 'hidden',
+              overflowY: 'auto', // Allow scrolling for longer content
+            }}
+            tabIndex="-1"
+            role="dialog"
+            aria-labelledby="reuploadModalLabel"
+            aria-hidden="true"
+          >
+            <div className="modal-dialog modal-dialog-centered" role="document" style={{ zIndex: 1051 }}>
+              <div className="modal-content rounded-4 shadow-lg">
+                <div className="modal-header bg-warning-subtle rounded-top-4 border-0">
+                  <h5 className="modal-title text-warning d-flex align-items-center" id="reuploadModalLabel">
+                    <FaExclamationCircle className="me-2 text-warning" size={24} />
+                    Action Required: Document Reupload!
+                  </h5>
+                  <button
+                    type="button"
+                    className="btn-close"
+                    aria-label="Close"
+                    onClick={() => setShowReuploadModal(false)}
+                  ></button>
+                </div>
+                <div className="modal-body p-4">
+                  <p className="mb-3 text-dark">{issues.message || "Some of your documents require reupload due to an issue."}</p>
+                  <p className="fw-bold mb-2">Please reupload the following:</p>
+                  <div className="d-flex flex-wrap gap-2 mb-4">
+                    {issues.fields_to_reupload.map((field) => (
+                      <span key={field} className="badge bg-danger text-white rounded-pill p-2">
+                        {formatDocumentName(field)}
+                      </span>
+                    ))}
+                  </div>
+                  <p className="text-muted small">Your profile status might be affected until these documents are re-submitted.</p>
+                </div>
+                <div className="modal-footer justify-content-center border-0 pt-0 pb-4">
+                  <Link href="agents/profile" passHref legacyBehavior>
+                    <a className="btn btn-primary rounded-pill px-4">Go to Profile to Reupload</a>
+                  </Link>
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary rounded-pill px-4"
+                    onClick={() => setShowReuploadModal(false)}
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       <div className="row g-6 mb-6">
         <div className="col-lg-6">
           <div className="card h-100">
