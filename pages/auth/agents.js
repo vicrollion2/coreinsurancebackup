@@ -49,7 +49,6 @@ const SignupPage = () => {
       phone,
       email,
       address,
-      referred_by_code,
       password,
       confirmPassword,
     } = formData;
@@ -249,7 +248,7 @@ const SignupPage = () => {
                       placeholder="Referral Code"
                       value={formData.referred_by_code}
                       onChange={handleInputChange}
-                      required
+                     
                     />
                     <label htmlFor="Referral code">Referral code (optional)</label>
                   </div>
