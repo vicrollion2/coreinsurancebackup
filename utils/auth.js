@@ -82,12 +82,12 @@ export const login = async (email, password, router) => {
                 targetPath = '/dashboard/agents/admindashboard';
             } 
             else if (roleId === "9" || roleId === "10" || roleId === "11") {
-                targetPath = '/dashboard/agents/agentdashboard';
+                targetPath = '/dashboard/agents';
             } 
             else if (roleRoutes[department]) {
                 targetPath = roleRoutes[department][0];
             } else if (isAgent) {
-                targetPath = '/dashboard/agents/agentdashboard'; // Specific dashboard for agents
+                targetPath = '/dashboard/agents'; // Specific dashboard for agents
             }
 
             console.log(`Redirecting to: ${targetPath}`);
