@@ -14,20 +14,39 @@ const NavBar = ({ children }) => {
   const [role, setRole] = useState('');
   const router = useRouter();
 
+
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
+    const isApprovedValue = localStorage.getItem('isApproved');
+  
     if (storedUser) {
       try {
         const user = JSON.parse(storedUser);
+        const isApproved = isApprovedValue == '1'; // Convert string to boolean
+  
+        let displayRole = user?.role?.name || '';
+  
+        // Determine if the user is an agent (role_id 5) and approved
+        const isAgentRole = user?.role?.id === 5 || user?.role?.id === "5";
+        // Check the 'approved' field directly from the 'agent' object within the user
+        const agentIsApproved = user?.agent?.approved === 1; // Assuming 'approved' is 1 for true, null or 0 for false/unapproved
+
+        // If the user has the agent role AND their agent profile is approved, display "Financial Advisor"
+        if (isAgentRole && agentIsApproved) {
+          displayRole = 'Financial Advisor';
+        }
+
+  
         setFirstName(user?.firstname || '');
         setLastName(user?.lastname || '');
         setDepartment(user?.department?.department_name || '');
-        setRole(user?.role?.name || '');
+        setRole(displayRole);
       } catch (error) {
         console.error('Error parsing user data from localStorage:', error);
       }
     }
   }, []);
+  
 
   const singularize = (text) => {
     if (!text) {

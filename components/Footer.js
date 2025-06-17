@@ -15,7 +15,7 @@ const Footer = () => {
           <div className="text-body mb-2 mb-md-0">
             © {currentYear},  <span className="text-danger"></span> 
             <a href="https://tedella.tech" target="_blank" rel="noopener noreferrer" className="footer-link">
-              Standard Insurance Core Insurance Software
+              Fortis Global Insurance Software
             </a>
           </div>
           <div className="d-none d-lg-inline-block">

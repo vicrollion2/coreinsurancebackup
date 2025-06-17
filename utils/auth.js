@@ -77,10 +77,14 @@ export const login = async (email, password, router) => {
 
             let targetPath = '/dashboard/default'; // Fallback
 
-            if (roleId === "8" || roleId === "9" || roleId === "10" || roleId === "11") {
+            if (roleId === "8") {
                 localStorage.setItem('isAgentHead', JSON.stringify(true));
                 targetPath = '/dashboard/agents/admindashboard';
-            } else if (roleRoutes[department]) {
+            } 
+            else if (roleId === "9" || roleId === "10" || roleId === "11") {
+                targetPath = '/dashboard/agents/agentdashboard';
+            } 
+            else if (roleRoutes[department]) {
                 targetPath = roleRoutes[department][0];
             } else if (isAgent) {
                 targetPath = '/dashboard/agents/agentdashboard'; // Specific dashboard for agents

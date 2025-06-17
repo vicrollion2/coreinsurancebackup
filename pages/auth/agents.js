@@ -17,6 +17,7 @@ const SignupPage = () => {
     phone: '',
     email: '',
     address: '',
+    referred_by_code: '',
     password: '',
     confirmPassword: '',
   });
@@ -48,6 +49,7 @@ const SignupPage = () => {
       phone,
       email,
       address,
+      referred_by_code,
       password,
       confirmPassword,
     } = formData;
@@ -97,6 +99,7 @@ const SignupPage = () => {
       email: formData.email,
       address: formData.address,
       role: formData.role, // Save the selected role
+      referred_by_code: formData.referred_by_code,
       password: formData.password,
     };
     formDataStore.setUserInfo(userData);
@@ -227,6 +230,28 @@ const SignupPage = () => {
                       required
                     />
                     <label htmlFor="password">Address</label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+
+             {/* Referral code*/}
+             <div className="mb-4">
+              <div className="form-password-toggle">
+                <div className="input-group input-group-merge">
+                  <div className="form-floating form-floating-outline">
+                    <input
+                      type="text"
+                      id="referred_by_code"
+                      className="form-control"
+                      name="referred_by_code"
+                      placeholder="Referral Code"
+                      value={formData.referred_by_code}
+                      onChange={handleInputChange}
+                      required
+                    />
+                    <label htmlFor="Referral code">Referral code (optional)</label>
                   </div>
                 </div>
               </div>

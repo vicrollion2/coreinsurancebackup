@@ -118,7 +118,23 @@ const Sidebaragent = () => {
               </Link>
             </li>
 
-            <li
+        
+
+
+
+        <li
+          className={`menu-item ${activeMenu === 'manage-referrals' || router.pathname === '/dashboard/agents/policies/manageApprovedAgents' ? 'active' : ''}`}
+          onClick={() => handleMenuItemClick('manage-referrals')}
+        >
+          <Link href="/dashboard/agents/approvals/manageApprovedAgents"  legacyBehavior>
+            <a className="menu-link" onClick={handleMenuClick}>
+              <i className="menu-icon tf-icons ri-bill-line"></i>
+              <div data-i18n="Manage Referrals">Manage Referrals</div>
+            </a>
+          </Link>
+        </li>
+
+        <li
           className={`menu-item ${activeMenu === 'manage-agent-policies' || router.pathname === '/dashboard/agents/policies/manageagentpolicy' ? 'active' : ''}`}
           onClick={() => handleMenuItemClick('manage-agent-policies')}
         >
@@ -129,10 +145,21 @@ const Sidebaragent = () => {
             </a>
           </Link>
         </li>
+
           </>
         )}
 
-     
+        <li
+          className={`menu-item ${activeMenu === 'myreferrals' || router.pathname === '/dashboard/agents/approvals/myreferrals' ? 'active' : ''}`}
+          onClick={() => handleMenuItemClick('myreferrals')}
+        >
+          <Link href="/dashboard/agents/approvals/myreferrals"  legacyBehavior>
+            <a className="menu-link" onClick={handleMenuClick}>
+              <i className="menu-icon tf-icons ri-bill-line"></i>
+              <div data-i18n="My Referrals">My Referrals</div>
+            </a>
+          </Link>
+        </li>
 
 
         <li className="menu-header mt-5">
