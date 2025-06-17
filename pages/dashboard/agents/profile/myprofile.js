@@ -14,6 +14,7 @@ const MyProfileUpdate = () => {
         phone: '',
         email: '',
         address: '',
+        agent_code:'',
         referral_code: '',
     });
     const [initialReferralCode, setInitialReferralCode] = useState('');
@@ -77,6 +78,7 @@ const MyProfileUpdate = () => {
                 phone: user.phone || '',
                 email: user.email || '',
                 address: user.address || '',
+                agent_code: user.agent_code || '',
                 referral_code: user.referral_code || '', // Direct access, as confirmed
             });
             setInitialReferralCode(user.referral_code || ''); // Direct access, as confirmed
@@ -276,6 +278,22 @@ const MyProfileUpdate = () => {
                                     <label htmlFor="address">Address</label>
                                 </div>
                             </div>
+
+
+                            <div className="mb-4">
+                                    <div className="form-floating form-floating-outline">
+                                        <input
+                                            type="text"
+                                            className="form-control"
+                                            id="agent_code"
+                                            name="agent_code"
+                                            value={userData.agent_code}
+                                            readOnly
+                                            disabled
+                                        />
+                                        <label htmlFor="Agent Code">Agent Code</label>
+                                    </div>
+                                </div>
 
                             {/* Referral Code - Conditional Editability */}
                             <div className="mb-4">
