@@ -66,6 +66,7 @@ const NavBar = ({ children }) => {
   const pathParts = typeof window !== 'undefined' ? window.location.pathname.split('/').filter(part => part !== '') : [];
   const modulePath = pathParts[0] === 'dashboard' && pathParts.length > 1 ? `/${pathParts[0]}/${pathParts[1]}` : (pathParts[0] === 'dashboard' ? `/${pathParts[0]}` : '');
   const profileLink = `${modulePath}/profile`;
+  const documentLink = `${modulePath}/profile/myprofile`;
 
   return (
     <>
@@ -185,11 +186,22 @@ const NavBar = ({ children }) => {
                 </div>
               </a>
               <ul className="dropdown-menu dropdown-menu-end">
-                <li>
-                  <Link href={profileLink} legacyBehavior>
+              <li>
+                  <Link href={documentLink} legacyBehavior>
                     <a className="dropdown-item">
                       <i className="ri-user-3-line ri-22px me-3"></i>
                       <span className="align-middle">Profile</span>
+                    </a>
+                  </Link>
+                </li>
+                <li>
+                  <div className="dropdown-divider"></div>
+                </li>
+                <li>
+                  <Link href={profileLink} legacyBehavior>
+                    <a className="dropdown-item">
+                      <i className="ri-bill-line ri-22px me-3"></i>
+                      <span className="align-middle">Document</span>
                     </a>
                   </Link>
                 </li>
