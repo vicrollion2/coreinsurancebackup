@@ -318,7 +318,7 @@ const SignupPage = () => {
 
           <p className="text-center">
             <span>Already have an account?</span>{' '}
-            <Link href="/auth/login">
+            <Link href="/auth/agentlogin">
               <span>Log in</span>
             </Link>
           </p>

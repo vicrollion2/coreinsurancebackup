@@ -14,6 +14,7 @@ const NavBar = ({ children }) => {
   const [role, setRole] = useState('');
   const router = useRouter();
 
+  const [roleId, setRoleId] = useState(null); 
 
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
@@ -60,8 +61,20 @@ const NavBar = ({ children }) => {
 
   const handleLogout = () => {
     localStorage.clear();
-    router.push('/auth/login');
+  
+    if (roleId === 5 || roleId === "5") {
+      router.push('/auth/agentlogin');
+    } else if (
+      roleId === 9 || roleId === "9" ||
+      roleId === 10 || roleId === "10" ||
+      roleId === 11 || roleId === "11"
+    ) {
+      router.push('/auth/agentlogin'); // Change to your intended path
+    } else {
+      router.push('/auth/login'); // Default fallback
+    }
   };
+  
 
   const pathParts = typeof window !== 'undefined' ? window.location.pathname.split('/').filter(part => part !== '') : [];
   const modulePath = pathParts[0] === 'dashboard' && pathParts.length > 1 ? `/${pathParts[0]}/${pathParts[1]}` : (pathParts[0] === 'dashboard' ? `/${pathParts[0]}` : '');

@@ -55,6 +55,22 @@ const Sidebaragent = () => {
     router.push('/auth/login');
   };
 
+
+  const handleAgentLogout = () => {
+    // Clear session data
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    localStorage.removeItem('role');
+    localStorage.removeItem('department');
+    localStorage.removeItem('subunit');
+    localStorage.removeItem('isAgent');
+    localStorage.removeItem('isApproved');
+    localStorage.removeItem('hasLicense');
+    localStorage.removeItem('isAgentHead');
+
+    router.push('/auth/agentlogin');
+  };
+
   const dashboardLink = isHeadAgentStored ? '/dashboard/agents/admindashboard' : '/dashboard/agents';
   const analyticDashboardLink = agentId ? `/dashboard/agents/agents/${agentId}` : '#'; // Corrected link
 
@@ -264,9 +280,20 @@ const Sidebaragent = () => {
          
         </li>
         
+        {isHeadAgentStored && (
+          <>
+          <li className={`menu-item ${activeMenu === 'logout' ? 'active' : ''}`} onClick={() => handleMenuItemClick('logout')}>
+          <a onClick={handleLogout} className="menu-link cursor-pointer">
+            <i className="menu-icon tf-icons ri-article-line"></i>
+            <div data-i18n="Log out">Log out</div>
+          </a>
+        </li>
+
+          </>
+        )}
 
         <li className={`menu-item ${activeMenu === 'logout' ? 'active' : ''}`} onClick={() => handleMenuItemClick('logout')}>
-          <a onClick={handleLogout} className="menu-link cursor-pointer">
+          <a onClick={handleAgentLogout} className="menu-link cursor-pointer">
             <i className="menu-icon tf-icons ri-article-line"></i>
             <div data-i18n="Log out">Log out</div>
           </a>

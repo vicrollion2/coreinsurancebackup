@@ -86,7 +86,7 @@ const GuarantorPage = () => {
         console.error('Error loading user info from localStorage in useEffect:', error);
       }
 
-      router.replace('/auth/signup');
+      router.replace('/auth/agents');
       return; // Stop execution if redirecting
     }
 
@@ -206,7 +206,7 @@ const GuarantorPage = () => {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       formDataStore.clear(); // Clear store on successful submission
-      router.push('/auth/success');
+      router.push('/auth/agentsuccess');
     } catch (error) {
       let errorMessage = 'Failed to submit guarantor information. Please try again.';
       if (error.response?.data?.message) {
