@@ -2,29 +2,17 @@ import AuthLayout from '@components/AuthLayout';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
-import { fetchData, API_BASE_URL } from '@utils/api';// Import the helper function
+// import { fetchData, API_BASE_URL } from '@utils/api'; // Not directly used in this component for API calls
 import Modal from '@components/modal';
-import axios from 'axios';
+// import axios from 'axios'; // Not directly used in this component for API calls
 import formDataStore from '@components/formStore'; // Import your formDataStore
 
 const SignupPage = () => {
   const router = useRouter();
 
   const [isLoading, setIsLoading] = useState(false);
-  const [formData, setFormData] = useState({
-    firstName: '',
-    lastName: '',
-    phone: '',
-    email: '',
-    address: '',
-    referred_by_code: '',
-    password: '',
-    confirmPassword: '',
-  });
-
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
 
   const [modalState, setModalState] = useState({
     showModal: false,
@@ -32,14 +20,41 @@ const SignupPage = () => {
     message: '',
   });
 
+  // --- IMPORTANT CHANGE 1: Initialize formData from formDataStore ---
+  // This ensures that if the user returns to this page (e.g., via back button, or refresh),
+  // their previously entered data is pre-filled from localStorage.
+  const [formData, setFormData] = useState(() => {
+    const storedData = formDataStore.getUserInfo();
+    return {
+      firstName: storedData.firstName || '',
+      lastName: storedData.lastName || '',
+      phone: storedData.phone || '',
+      email: storedData.email || '',
+      address: storedData.address || '',
+      referred_by_code: storedData.referred_by_code || '',
+      password: storedData.password || '',
+      confirmPassword: storedData.confirmPassword || '',
+      role: storedData.role || '', // Initialize role as well if it's meant to be saved
+    };
+  });
+  // ------------------------------------------------------------------
 
+  // --- IMPORTANT CHANGE 2: Save to formDataStore on every input change ---
+  // This ensures "continual persistence" as the user types.
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prevData) => ({
-      ...prevData,
-      [name]: value,
-    }));
+    setFormData((prevData) => {
+      const updatedData = {
+        ...prevData,
+        [name]: value,
+      };
+      // Save this specific field's update to the global store immediately
+      // The formStore's setUserInfo will then save this to localStorage
+      formDataStore.setUserInfo({ [name]: value });
+      return updatedData;
+    });
   };
+  // --------------------------------------------------------------------
 
 
   const validateForm = () => {
@@ -78,7 +93,6 @@ const SignupPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-
     const validationError = validateForm();
     if (validationError) {
       setModalState({
@@ -86,30 +100,20 @@ const SignupPage = () => {
         isSuccess: false,
         message: validationError,
       });
-      return;                 // ⛔️ stop here – don’t continue
+      return;
     }
 
+    // --- IMPORTANT CHANGE 3: Remove redundant localStorage.setItem ---
+    // The formDataStore.setUserInfo() calls in handleInputChange (above)
+    // already save the data to localStorage via formStore's internal logic.
+    // The `formDataStore.getUserInfo()` at the top also ensures it loads correctly.
+    // So, no explicit save needed here, as the store is already up-to-date from input changes.
 
-    // Save data to your formDataStore
-    const userData = {
-      firstName: formData.firstName,
-      lastName: formData.lastName,
-      phone: formData.phone,
-      email: formData.email,
-      address: formData.address,
-      role: formData.role, // Save the selected role
-      referred_by_code: formData.referred_by_code,
-      password: formData.password,
-    };
-    formDataStore.setUserInfo(userData);
-    console.log('Saved to formDataStore:', formDataStore.userInfo);
+    // You can still log the full data from the store before navigation if you wish
+    console.log('Data prepared for next step:', formDataStore.getUserInfo());
 
-    // You can still keep this if you have other uses for it on this page
-    // localStorage.setItem('registeredUser', JSON.stringify(userData));
-    console.log('Request Data:', userData);
-
-
-    router.push('/auth/documents');
+    // Proceed to the next step (e.g., to the documents/guarantor page)
+    router.push('/auth/documents'); // Ensure this path is correct for your next step
   };
 
 
@@ -213,7 +217,7 @@ const SignupPage = () => {
               </div>
             </div>
 
-            {/* Location*/}
+            {/* Address */}
             <div className="mb-4">
               <div className="form-password-toggle">
                 <div className="input-group input-group-merge">
@@ -223,20 +227,19 @@ const SignupPage = () => {
                       id="address"
                       className="form-control"
                       name="address"
-                      placeholder="address"
+                      placeholder="Address"
                       value={formData.address}
                       onChange={handleInputChange}
                       required
                     />
-                    <label htmlFor="password">Address</label>
+                    <label htmlFor="address">Address</label>
                   </div>
                 </div>
               </div>
             </div>
 
-
-             {/* Referral code*/}
-             <div className="mb-4">
+            {/* Referral code*/}
+            <div className="mb-4">
               <div className="form-password-toggle">
                 <div className="input-group input-group-merge">
                   <div className="form-floating form-floating-outline">
@@ -248,14 +251,12 @@ const SignupPage = () => {
                       placeholder="Referral Code"
                       value={formData.referred_by_code}
                       onChange={handleInputChange}
-                     
                     />
-                    <label htmlFor="Referral code">Referral code (optional)</label>
+                    <label htmlFor="referred_by_code">Referral code (optional)</label>
                   </div>
                 </div>
               </div>
             </div>
-
 
             {/* Password */}
             <div className="mb-4">
