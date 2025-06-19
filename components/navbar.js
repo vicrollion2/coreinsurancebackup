@@ -41,6 +41,7 @@ const NavBar = ({ children }) => {
         setFirstName(user?.firstname || '');
         setLastName(user?.lastname || '');
         setDepartment(user?.department?.department_name || '');
+        setRoleId(user?.role?.id);
         setRole(displayRole);
       } catch (error) {
         console.error('Error parsing user data from localStorage:', error);
