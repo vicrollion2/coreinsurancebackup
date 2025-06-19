@@ -279,25 +279,22 @@ const Sidebaragent = () => {
           </Link>
          
         </li>
-        
-        {isHeadAgentStored && (
-          <>
-          <li className={`menu-item ${activeMenu === 'logout' ? 'active' : ''}`} onClick={() => handleMenuItemClick('logout')}>
-          <a onClick={handleLogout} className="menu-link cursor-pointer">
-            <i className="menu-icon tf-icons ri-article-line"></i>
-            <div data-i18n="Log out">Log out</div>
-          </a>
-        </li>
+        {isHeadAgentStored ? (
+  <li className={`menu-item ${activeMenu === 'logout' ? 'active' : ''}`} onClick={() => handleMenuItemClick('logout')}>
+    <a onClick={handleLogout} className="menu-link cursor-pointer">
+      <i className="menu-icon tf-icons ri-article-line"></i>
+      <div data-i18n="Log out">Log out</div>
+    </a>
+  </li>
+) : (
+  <li className={`menu-item ${activeMenu === 'logout' ? 'active' : ''}`} onClick={() => handleMenuItemClick('logout')}>
+    <a onClick={handleAgentLogout} className="menu-link cursor-pointer">
+      <i className="menu-icon tf-icons ri-article-line"></i>
+      <div data-i18n="Log out">Log out</div>
+    </a>
+  </li>
+)}
 
-          </>
-        )}
-
-        <li className={`menu-item ${activeMenu === 'logout' ? 'active' : ''}`} onClick={() => handleMenuItemClick('logout')}>
-          <a onClick={handleAgentLogout} className="menu-link cursor-pointer">
-            <i className="menu-icon tf-icons ri-article-line"></i>
-            <div data-i18n="Log out">Log out</div>
-          </a>
-        </li>
        
       </ul>
     </aside>
