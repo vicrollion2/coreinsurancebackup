@@ -1,14 +1,12 @@
 // src/components/policies/UnderwritingPoliciesTable.jsx
-import Link from 'next/link'; // Make sure Link is imported if used
+import Link from 'next/link'; // Make sure Link is imported
 import { formatAmount } from '@components/formatAmount'; // Make sure this path is correct
-
-
 
 // This component displays the detailed list of policies for the underwriter.
 const UnderwritingPoliciesTable = ({ policiesData, formatAmount }) => {
     return (
         <div className="card h-100">
-            <h5 className="card-header">Underwriting Queue</h5>
+            <h5 className="card-header">Policy Queue</h5> {/* Changed title to be more general */}
             <div className="table-responsive text-nowrap">
                 <table className="table">
                     <thead>
@@ -16,9 +14,9 @@ const UnderwritingPoliciesTable = ({ policiesData, formatAmount }) => {
                             <th>Policy ID</th>
                             <th>Customer</th>
                             <th>Product</th>
-                            <th>Type</th>
-                            <th>Cover</th>
-                            <th>Premium</th>
+                            <th>Policy Type</th> {/* NEW: Column to differentiate policy types */}
+                            <th>Cover Details</th> {/* Consolidated for better readability */}
+                        
                             <th>Invoice Status</th>
                             <th>Policy Status</th>
                             <th>Date</th>
@@ -31,10 +29,49 @@ const UnderwritingPoliciesTable = ({ policiesData, formatAmount }) => {
                                 <tr key={policy.id}>
                                     <td><strong>{policy.id}</strong></td>
                                     <td>{policy.customer}</td>
-                                    <td>{policy.product}</td> {/* e.g., Commercial */}
-                                    <td>{policy.type}</td>     {/* e.g., Motor Insurance */}
-                                    <td>{policy.cover?.name || 'N/A'}</td>
-                                    <td>{formatAmount(policy.amount)}</td>
+                                    <td>
+                                        {policy.product} <br />
+                                        <small className="text-muted">{policy.type}</small> {/* e.g., Motor Insurance */}
+                                    </td>
+                                    <td>
+                                        {/* Badge to clearly indicate policy type */}
+                                        <span className={`badge me-1 ${
+                                            policy.type_of_policy === 'underwriting' ? 'bg-label-primary' : 'bg-label-info'
+                                        }`}>
+                                            {policy.type_of_policy === 'underwriting' ? 'Underwriting' : 'Extended'}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {/* Common Cover Details for all policy types */}
+                                        {policy.cover ? (
+                                            <>
+                                                <strong>Name:</strong> {policy.cover.name || 'N/A'} <br />
+                                                <strong>Price:</strong> {formatAmount(policy.cover.price_from_cover || 0)} <br />
+                                                <strong>Premium:</strong> {formatAmount(policy.cover.premium_from_cover || 0)}
+                                            </>
+                                        ) : (
+                                            'N/A'
+                                        )}
+
+                                        {/* Extended Policy Specific Details (only if type_of_policy is 'extended') */}
+                                        {policy.type_of_policy === 'extended' && (
+                                            <>
+                                                {policy.extended_pricing_details && (
+                                                    <>
+                                                        <br />
+                                                        <strong>Extended Price:</strong> {formatAmount(policy.extended_pricing_details)}
+                                                    </>
+                                                )}
+                                                {policy.cover?.extended_cover_details && (
+                                                    <>
+                                                        <br />
+                                                        <strong>Extended Cover:</strong> {policy.cover.extended_cover_details}
+                                                    </>
+                                                )}
+                                            </>
+                                        )}
+                                    </td>
+                                
                                     <td>
                                         <span className={`badge me-1 ${
                                             policy.invoice?.status === 'N/A' ? 'bg-label-secondary' :
@@ -55,8 +92,16 @@ const UnderwritingPoliciesTable = ({ policiesData, formatAmount }) => {
                                     </td>
                                     <td>{policy.date}</td>
                                     <td>
-                                        {/* Assuming an internal page for policy details */}
-                                        <Link href={`/underwriter/policies/${policy.id}`} className="btn btn-sm btn-outline-primary">View</Link>
+                                        {/* Conditional Link based on policy type */}
+                                        <Link 
+                                            href={policy.type_of_policy === 'extended' ? 
+                                                `underwriters/underwriting/extended/${policy.id}` : 
+                                                `underwriters/underwriting/policies/${policy.id}`
+                                            } 
+                                            className="btn btn-sm btn-outline-primary"
+                                        >
+                                            View
+                                        </Link>
                                     </td>
                                 </tr>
                             ))
@@ -72,4 +117,4 @@ const UnderwritingPoliciesTable = ({ policiesData, formatAmount }) => {
     );
 };
 
-export default UnderwritingPoliciesTable; // <--- THIS IS CRUCIAL
+export default UnderwritingPoliciesTable;

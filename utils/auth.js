@@ -22,6 +22,12 @@ export const getUser = () => {
     return null;
 };
 
+// utils/auth.js
+export const getBasicAuthHeader = (username, password) => {
+    const token = btoa(`${username}:${password}`);
+    return `Basic ${token}`;
+  };
+
 // Function to handle user logout
 export const logout = (router) => {
     if (typeof window !== "undefined") {
@@ -30,9 +36,10 @@ export const logout = (router) => {
         localStorage.removeItem('role');
         localStorage.removeItem('department');
         localStorage.removeItem('subunit');
-        localStorage.removeItem('isAgent'); // Remove isAgent on logout
-        localStorage.removeItem('isApproved'); // Remove isApproved on logout
-        localStorage.removeItem('hasLicense'); // Remove hasLicense on logout
+        localStorage.removeItem('isAgent');
+        localStorage.removeItem('isApproved');
+        localStorage.removeItem('hasLicense');
+        localStorage.removeItem('isAdmin'); // Remove isAdmin on logout
         router.push('/auth/login'); // Redirect after logout
     }
 };
@@ -52,7 +59,7 @@ export const login = async (email, password, router) => {
         if (typeof window !== "undefined" && response.data.token) {
             localStorage.setItem('token', response.data.token);
             localStorage.setItem('user', JSON.stringify(response.data.user));
-            localStorage.setItem('role', response.data.role);   // Storing the role *name*
+            localStorage.setItem('role', response.data.role);
             localStorage.setItem('department', response.data.department);
             localStorage.setItem('subunit', response.data.subunit);
 
@@ -61,30 +68,35 @@ export const login = async (email, password, router) => {
             const department = response.data.department.trim().toLowerCase();
             const roleId = user.role_id;
             const isAgent = role === 'Agents';
-            const isApproved = user.agent ? user.agent.approved === "1" : false; // Check if agent and if approved is 1
-            const hasLicense = user.agent ? !!user.agent.has_license : false; // Check if agent and if has_license is truthy (1 or true)
+            const isApproved = user.agent ? user.agent.approved === "1" : false;
+            const hasLicense = user.agent ? !!user.agent.has_license : false;
+            const isAdmin = role === 'superadmin'; // Check if role is superadmin
 
             localStorage.setItem('isAgent', JSON.stringify(isAgent));
             localStorage.setItem('isApproved', JSON.stringify(isApproved));
             localStorage.setItem('hasLicense', JSON.stringify(hasLicense));
+            localStorage.setItem('isAdmin', JSON.stringify(isAdmin)); // Store isAdmin
 
             console.log('Role from response:', role);
             console.log('Role ID from response:', roleId);
             console.log('Is Agent:', isAgent);
             console.log('Is Approved:', isApproved);
             console.log('Has License:', hasLicense);
+            console.log('Is Admin:', isAdmin);
             console.log('roleRoutes:', roleRoutes);
 
             let targetPath = '/dashboard/default'; // Fallback
 
+            if (roleId === "12" || roleId === "13") {
+                targetPath = '/dashboard/thirdparty';
+            }
+
             if (roleId === "8") {
                 localStorage.setItem('isAgentHead', JSON.stringify(true));
                 targetPath = '/dashboard/agents/admindashboard';
-            } 
-            else if (roleId === "9" || roleId === "10" || roleId === "11") {
+            } else if (roleId === "9" || roleId === "10" || roleId === "11") {
                 targetPath = '/dashboard/agents';
-            } 
-            else if (roleRoutes[department]) {
+            } else if (roleRoutes[department]) {
                 targetPath = roleRoutes[department][0];
             } else if (isAgent) {
                 targetPath = '/dashboard/agents'; // Specific dashboard for agents
@@ -100,7 +112,7 @@ export const login = async (email, password, router) => {
     }
 };
 
-// Helper functions to get the agent specific status from localStorage
+// Helper functions to get the agent and admin specific status from localStorage
 export const getIsAgent = () => {
     if (typeof window !== "undefined") {
         const isAgent = localStorage.getItem('isAgent');
@@ -121,6 +133,14 @@ export const getHasLicense = () => {
     if (typeof window !== "undefined") {
         const hasLicense = localStorage.getItem('hasLicense');
         return hasLicense ? JSON.parse(hasLicense) : false;
+    }
+    return false;
+};
+
+export const getIsAdmin = () => {
+    if (typeof window !== "undefined") {
+        const isAdmin = localStorage.getItem('isAdmin');
+        return isAdmin ? JSON.parse(isAdmin) : false;
     }
     return false;
 };

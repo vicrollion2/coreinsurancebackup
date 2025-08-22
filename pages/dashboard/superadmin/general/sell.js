@@ -7,7 +7,7 @@ import axios from 'axios';
 const ProductCategoryVisibilitySettings = () => {
   const [products, setProducts] = useState([]);
   const [selectedCategories, setSelectedCategories] = useState(new Set());
-  const [applyTo, setApplyTo] = useState('agent');
+  const [applyTo, setApplyTo] = useState('agent'); // 'agent', 'broker', or 'customer'
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
@@ -23,12 +23,20 @@ const ProductCategoryVisibilitySettings = () => {
   useEffect(() => {
     // Update visible categories whenever assignedVisibility changes
     setVisibleCategoriesInTable(
-      products.flatMap(mainCategory => [
-        mainCategory,
-        ...(mainCategory.subcategories || []),
-      ]).filter(cat => assignedVisibility.some(item => item.id === cat.id && (item.agents === "1" || item.brokers === "1")))
+      products
+        .flatMap(mainCategory => [
+          mainCategory,
+          ...(mainCategory.subcategories || []),
+        ])
+        .filter(cat =>
+          assignedVisibility.some(item =>
+            item.id === cat.id &&
+            (item.agents == "1" || item.brokers == "1" || item.customers == "1")
+          )
+        )
     );
   }, [products, assignedVisibility]);
+  
 
   const fetchProductsWithHierarchy = async () => {
     try {
@@ -65,7 +73,8 @@ const ProductCategoryVisibilitySettings = () => {
   const handleCategorySelect = (categoryId, isParent) => {
     setSelectedCategories((prevSelected) => {
       const newSelected = new Set(prevSelected);
-      const category = products.find(p => p.id === categoryId) || products.flatMap(p => p.subcategories).find(sub => sub.id === categoryId);
+      const category = products.find(p => p.id === categoryId) || 
+                       products.flatMap(p => p.subcategories).find(sub => sub.id === categoryId);
 
       if (isParent && category?.subcategories) {
         if (newSelected.has(categoryId)) {
@@ -106,7 +115,10 @@ const ProductCategoryVisibilitySettings = () => {
     if (showForm) {
       const initiallyChecked = new Set();
       products.flatMap(p => [p, ...p.subcategories]).forEach(cat => {
-        if (assignedVisibility.find(item => item.id === cat.id && item[newApplyTo === 'agent' ? 'agents' : 'brokers'] === "1")) {
+        const visibilityField = 
+          newApplyTo === 'agent' ? 'agents' : 
+          newApplyTo === 'broker' ? 'brokers' : 'customers';
+        if (assignedVisibility.find(item => item.id === cat.id && item[visibilityField] == "1")) {
           initiallyChecked.add(cat.id);
         }
       });
@@ -130,7 +142,10 @@ const ProductCategoryVisibilitySettings = () => {
     try {
       const response = await axios.put(
         `${API_BASE_URL}/products/update-visibility`,
-        { visibility_data: visibilityData, apply_to: applyTo },
+        { 
+          visibility_data: visibilityData, 
+          apply_to: applyTo 
+        },
         {
           headers: {
             'Authorization': `Bearer ${token}`,
@@ -159,11 +174,23 @@ const ProductCategoryVisibilitySettings = () => {
     if (!showForm) {
       const initiallyChecked = new Set();
       products.flatMap(p => [p, ...p.subcategories]).forEach(cat => {
-        if (assignedVisibility.find(item => item.id === cat.id && item[applyTo === 'agent' ? 'agents' : 'brokers'] === "1")) {
+        const visibilityField = 
+          applyTo === 'agent' ? 'agents' : 
+          applyTo === 'broker' ? 'brokers' : 'customers';
+        if (assignedVisibility.find(item => item.id === cat.id && item[visibilityField] == "1")) {
           initiallyChecked.add(cat.id);
         }
       });
       setSelectedCategories(initiallyChecked);
+    }
+  };
+
+  const getVisibilityLabel = (type) => {
+    switch (type) {
+      case 'agent': return 'Agents';
+      case 'broker': return 'Brokers';
+      case 'customer': return 'Customers';
+      default: return type;
     }
   };
 
@@ -196,8 +223,9 @@ const ProductCategoryVisibilitySettings = () => {
                     >
                       <option value="agent">Agents</option>
                       <option value="broker">Brokers</option>
+                      <option value="customer">Customers</option>
                     </select>
-                    <div className="form-text">Choose whether to make the selected categories visible to agents or brokers.</div>
+                    <div className="form-text">Choose who can see the selected categories.</div>
 
                     <div className="table-responsive border rounded-4 mt-3">
                       <table className="table">
@@ -262,7 +290,7 @@ const ProductCategoryVisibilitySettings = () => {
                           Saving...
                         </>
                       ) : (
-                        `Set Visibility for ${applyTo === 'agent' ? 'Agents' : 'Brokers'}`
+                        `Set Visibility for ${getVisibilityLabel(applyTo)}`
                       )}
                     </button>
                   </div>
@@ -276,19 +304,21 @@ const ProductCategoryVisibilitySettings = () => {
                           <th>Category Name</th>
                           <th>Agents</th>
                           <th>Brokers</th>
+                          <th>Customers</th>
                         </tr>
                       </thead>
                       <tbody>
                         {visibleCategoriesInTable.map(cat => (
                           <tr key={cat.id} style={{ fontWeight: cat.parent_id === null ? 'bold' : 'normal' }}>
                             <td>{cat.name}</td>
-                            <td>{assignedVisibility.find(item => item.id === cat.id && item.agents === "1") ? 'Yes' : 'No'}</td>
-                            <td>{assignedVisibility.find(item => item.id === cat.id && item.brokers === "1") ? 'Yes' : 'No'}</td>
+                            <td>{assignedVisibility.find(item => item.id === cat.id && item.agents == "1") ? 'Yes' : 'No'}</td>
+                            <td>{assignedVisibility.find(item => item.id === cat.id && item.brokers == "1") ? 'Yes' : 'No'}</td>
+                            <td>{assignedVisibility.find(item => item.id === cat.id && item.customers == "1") ? 'Yes' : 'No'}</td>
                           </tr>
                         ))}
                         {visibleCategoriesInTable.length === 0 && (
                           <tr>
-                            <td colSpan="3" className="text-center">No categories with visibility settings found.</td>
+                            <td colSpan="4" className="text-center">No categories with visibility settings found.</td>
                           </tr>
                         )}
                       </tbody>

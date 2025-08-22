@@ -10,6 +10,11 @@ export const roleRoutes = {
       "/dashboard/marketers/campaigns",
       "/dashboard/marketers/analytics",
     ],
+    thirdparty: [
+      "/dashboard/thirdpartycheck",
+      "/dashboard/marketers/campaigns",
+      "/dashboard/marketers/analytics",
+    ],
     user: [
       "/dashboard/marketers/userdashboard",
       "/dashboard/marketers/userprofile",

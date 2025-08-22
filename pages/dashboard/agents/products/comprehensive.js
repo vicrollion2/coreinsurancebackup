@@ -33,6 +33,7 @@ const ProductPage = () => {
   const [extendedCover, setExtendedCover] = useState("");
   const [extendedPricing, setExtendedPricing] = useState("");
   const [showExtendedPolicyModal, setShowExtendedPolicyModal] = useState(false);
+  const [allUsers, setAllUsers] = useState([]);
 
   const [selectedCoverType, setSelectedCoverType] = useState(""); // New state for cover_type
 
@@ -175,6 +176,28 @@ useEffect(() => {
   };
   fetchProducts();
 }, []);
+
+
+ useEffect(() => {
+    const fetchUsers = async () => {
+      try {
+        const token = localStorage.getItem("token"); // Or use context/auth hook
+        const response = await fetch(`${API_BASE_URL}/users`, {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        });
+        const data = await response.json();
+        setAllUsers(data.all_users || []);
+      } catch (error) {
+        console.error("Error fetching users:", error);
+      }
+    };
+  
+    fetchUsers();
+  }, []);
 
 
   const handleParentChange = (e) => {
@@ -683,26 +706,90 @@ const handleDrop = (vehicleId, acceptedFiles) => {
                     </div>
  
   <div className="card-body">
-    <input
-      type="text"
-      className="form-control mb-3"
-      placeholder="Search client"
-      value={searchTerm}
-      onChange={(e) => setSearchTerm(e.target.value)}
-    />
-    {searchTerm && (
-      <ul className="list-group mb-4">
-        {filteredUsers.map((user) => (
+  <input
+  type="text"
+  className="form-control mb-3"
+  placeholder="Search client"
+  value={searchTerm}
+  onChange={(e) => setSearchTerm(e.target.value)}
+/>
+
+{searchTerm && (
+  <ul className="list-group mb-4">
+    {allUsers
+      .filter((user) =>
+        `${user.firstname ?? ""} ${user.lastname ?? ""}`.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (user.email ?? "").toLowerCase().includes(searchTerm.toLowerCase())
+      )
+      .map((user) => {
+        const isIndividual =
+          user.user_type === "individual" ||
+          (user.firstname && user.lastname);
+
+        return (
           <li
             key={user.id}
-            className="list-group-item"
-            onClick={() => setFormData({ ...formData, userId: user.id, userName: user.name })}
+            className="list-group-item list-group-item-action"
+            onClick={() => {
+  let selectedDetails;
+
+  if (isIndividual) {
+    const updatedForm = {
+      ...formData,
+      id: user.id,
+      addressType: "home",
+      firstName: user.firstname || "",
+      lastName: user.lastname || "",
+      email: user.email || "",
+      phoneNumber: user.phone || "",
+      country: user.country || "",
+      address1: user.address || "",
+      city: user.location || "",
+      state: user.state || "",
+      zipCode: "",
+      useBillingAddress: false,
+    };
+    setFormData(updatedForm);
+    selectedDetails = updatedForm;
+  } else {
+    const updatedCorporateForm = {
+      ...corporateFormData,
+      id: user.id,
+      addressType: "office",
+      companyName: user.company_name || "",
+      contactPerson: `${user.firstname} ${user.lastname}`,
+      country: user.country || "",
+      address1: user.company_address || "",
+      address2: "",
+      city: user.location || "",
+      state: user.state || "",
+      zipCode: "",
+      taxId: user.company_registration_number || "",
+      vatNumber: "",
+      phoneNumber: user.company_phone || "",
+      website: user.company_website || "",
+      useBillingAddress: false,
+    };
+    setCorporateFormData(updatedCorporateForm);
+    selectedDetails = updatedCorporateForm;
+  }
+
+  setAddedUsers((prev) => [...prev, { ...formData, type: modalType }]);
+  setFilledDetails(selectedDetails); // Store for final use
+
+  setSearchTerm(""); // Clear search
+}}
+
           >
-            {user.name} ({user.email})
+            {isIndividual
+              ? `${user.firstname} ${user.lastname}`
+              : user.company_name}{" "}
+            ({user.email})
           </li>
-        ))}
-      </ul>
-    )}
+        );
+      })}
+  </ul>
+)}
   </div>
 
  

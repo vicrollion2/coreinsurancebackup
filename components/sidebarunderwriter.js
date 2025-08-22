@@ -105,7 +105,7 @@ const Sidebar = () => {
             <Link href="/dashboard/underwriters/policies/allpolicies" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bill-line"></i>
-                    <div data-i18n="Buy Policy">Create Policy</div>
+                    <div data-i18n="Create Policy">Create Policy</div>
                   </a>
                   </Link>
              
@@ -113,7 +113,7 @@ const Sidebar = () => {
                 <Link href="/dashboard/underwriters/policies/managepolicy" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bill-line"></i>
-                    <div data-i18n="Buy Policy">Manage Policies</div>
+                    <div data-i18n="Manage Policies">Manage Policies</div>
                   </a>
                   </Link>
                 </li>
@@ -125,14 +125,26 @@ const Sidebar = () => {
 
 
             <li class="menu-header mt-5">
-              <span class="menu-header-text" data-i18n="Policy Management">ReInsurance</span>
+              <span class="menu-header-text" data-i18n="ReInsurance">ReInsurance</span>
             </li>
         
             <li class="menu-item">
-            <Link href="/dashboard/underwriters/reinsurance" legacyBehavior>
+            <Link href="/dashboard/underwriters/reinsurance/view-insurance" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bill-line"></i>
-                    <div data-i18n="Buy Policy">Manage Reinsurance</div>
+                    <div data-i18n="Manage Reinsurance">Manage Reinsurance</div>
+                  </a>
+                  </Link>
+             
+               
+               
+            </li>
+
+            <li class="menu-item">
+            <Link href="/dashboard/underwriters/reinsurance/reinsure" legacyBehavior>
+                  <a href="#" class="menu-link">
+				  <i class="menu-icon tf-icons ri-bill-line"></i>
+                    <div data-i18n="Reinsure products">Reinsure Products</div>
                   </a>
                   </Link>
              

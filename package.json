@@ -9,6 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@hookform/resolvers": "^5.1.1",
     "antd": "^5.25.2",
     "axios": "^1.8.1",
     "coreinsurance": "file:",
@@ -23,9 +24,13 @@
     "react-csv": "^2.2.2",
     "react-dom": "^18.2.0",
     "react-dropzone": "^14.3.8",
+    "react-hook-form": "^7.60.0",
     "react-icons": "^5.4.0",
     "react-paginate": "^8.3.0",
-    "recharts": "^2.15.1"
+    "react-paystack": "^6.0.0",
+    "recharts": "^2.15.1",
+    "xlsx": "^0.18.5",
+    "zod": "^4.0.5"
   },
   "devDependencies": {
     "eslint": "^8",

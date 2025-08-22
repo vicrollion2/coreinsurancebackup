@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link'; // Import the Link component
+import { fetchData } from "@utils/api";
 
 export const TopPerformingAgentsCard = ({ fetchData, timeFramed, timeframe, timeFrames, formatAmount, setTimeFramed }) => {
   const [topAgentsData, setTopAgentsData] = useState(null);

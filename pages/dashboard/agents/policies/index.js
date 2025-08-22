@@ -25,7 +25,7 @@ const PoliciesPage = () => {
                 const data = await fetchData("products");
                 if (Array.isArray(data)) {
                     const filteredProducts = data.filter(product =>
-                        userDepartment === 'agents' && product.agents === 1
+                        userDepartment === 'agents' && product.agents == 1
                     );
                     setProducts(filteredProducts);
                 }
@@ -104,13 +104,16 @@ const PoliciesPage = () => {
                                                 <div className="card h-100 shadow-sm border">
                                                     <div className="card-body d-flex flex-column">
                                                         <div className="rounded-top overflow-hidden mb-3" style={{ height: '150px', backgroundColor: '#f8f9fa', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                                                            <Image
-                                                                src={subCategory.image || DefaultImage}
-                                                                alt={subCategory.name}
-                                                                fill
-                                                                className="img-fluid object-fit-cover w-100 h-100"
-                                                                onError={(e) => { e.target.src = DefaultImage; }}
-                                                            />
+                                                        <div style={{ position: 'relative', width: '100%', height: '300px' }}>
+  <img
+    src={subCategory.image || DefaultImage}
+    alt={subCategory.name}
+    className="img-fluid object-fit-cover w-100 h-100"
+    style={{ position: 'absolute', top: 0, left: 0 }}
+    onError={(e) => { e.target.src = DefaultImage; }}
+  />
+</div>
+
                                                         </div>
                                                         {parent && (
                                                             <div className="mb-2">

@@ -26,7 +26,10 @@ const ProductDrilldown = ({ productData }) => {
     const totalPremium = useMemo(() => {
         let total = 0;
         policies.forEach(policy => {
-            policy.transactions?.forEach(transaction => {
+            // Safely handle transactions - they come as an object, convert to array
+            const transactions = policy.transactions ? Object.values(policy.transactions) : [];
+            
+            transactions.forEach(transaction => {
                 total += parseFloat(transaction.amount || 0);
             });
         });
@@ -38,7 +41,9 @@ const ProductDrilldown = ({ productData }) => {
         const agentPremiums = {};
         policies.forEach(policy => {
             const agent = policy.agent;
-            const transactions = policy.transactions;
+            // Safely handle transactions - convert object to array
+            const transactions = policy.transactions ? Object.values(policy.transactions) : [];
+            
             if (agent && transactions && transactions.length > 0) {
                 const agentName = `${agent.firstname} ${agent.lastname}`;
                 const agentEmail = agent.email;
@@ -47,7 +52,12 @@ const ProductDrilldown = ({ productData }) => {
                 transactions.forEach(transaction => {
                     totalPolicyPremium += parseFloat(transaction.amount || 0);
                 });
-                agentPremiums[agentName] = { name: agentName, email: agentEmail, totalPremium: (agentPremiums[agentName]?.totalPremium || 0) + totalPolicyPremium, id: agentId };
+                agentPremiums[agentName] = { 
+                    name: agentName, 
+                    email: agentEmail, 
+                    totalPremium: (agentPremiums[agentName]?.totalPremium || 0) + totalPolicyPremium, 
+                    id: agentId 
+                };
             }
         });
         return Object.values(agentPremiums);
@@ -58,7 +68,9 @@ const ProductDrilldown = ({ productData }) => {
         const userPremiums = {};
         policies.forEach(policy => {
             const user = policy.user;
-            const transactions = policy.transactions;
+            // Safely handle transactions - convert object to array
+            const transactions = policy.transactions ? Object.values(policy.transactions) : [];
+            
             if (user && transactions && transactions.length > 0) {
                 const userName = `${user.firstname} ${user.lastname}`;
                 const userEmail = user.email;
@@ -67,7 +79,12 @@ const ProductDrilldown = ({ productData }) => {
                 transactions.forEach(transaction => {
                     totalPolicyPremium += parseFloat(transaction.amount || 0);
                 });
-                userPremiums[userName] = { name: userName, email: userEmail, totalPremium: (userPremiums[userName]?.totalPremium || 0) + totalPolicyPremium, id: userId };
+                userPremiums[userName] = { 
+                    name: userName, 
+                    email: userEmail, 
+                    totalPremium: (userPremiums[userName]?.totalPremium || 0) + totalPolicyPremium, 
+                    id: userId 
+                };
             }
         });
         return Object.values(userPremiums);
@@ -78,8 +95,11 @@ const ProductDrilldown = ({ productData }) => {
         const monthlyData = {};
         policies.forEach(policy => {
             const agent = policy.agent;
-            const transaction = policy.transactions?.[0];
+            // Safely handle transactions - convert object to array
+            const transactions = policy.transactions ? Object.values(policy.transactions) : [];
+            const transaction = transactions[0]; // Get first transaction
             const monthYear = moment(policy.purchase_date).format('YYYY-MM');
+            
             if (agent && transaction) {
                 const agentName = `${agent.firstname} ${agent.lastname}`;
                 const amount = parseFloat(transaction.amount || 0);
@@ -99,8 +119,11 @@ const ProductDrilldown = ({ productData }) => {
         const monthlyData = {};
         policies.forEach(policy => {
             const user = policy.user;
-            const transaction = policy.transactions?.[0];
+            // Safely handle transactions - convert object to array
+            const transactions = policy.transactions ? Object.values(policy.transactions) : [];
+            const transaction = transactions[0]; // Get first transaction
             const monthYear = moment(policy.purchase_date).format('YYYY-MM');
+            
             if (user && transaction) {
                 const userName = `${user.firstname} ${user.lastname}`;
                 const amount = parseFloat(transaction.amount || 0);
@@ -148,7 +171,7 @@ const ProductDrilldown = ({ productData }) => {
     );
 
     const AgentPremiumTable = ({ data }) => {
-        const pathParts = window.location.pathname.split('/').filter(part => part !== '');
+        const pathParts = typeof window !== 'undefined' ? window.location.pathname.split('/').filter(part => part !== '') : [];
         const modulePath = pathParts[0] === 'dashboard' && pathParts.length > 1 ? `/${pathParts[0]}/${pathParts[1]}` : (pathParts[0] === 'dashboard' ? `/${pathParts[0]}` : '');
 
         return (
@@ -185,7 +208,7 @@ const ProductDrilldown = ({ productData }) => {
     };
 
     const UserPremiumTable = ({ data }) => {
-        const pathParts = window.location.pathname.split('/').filter(part => part !== '');
+        const pathParts = typeof window !== 'undefined' ? window.location.pathname.split('/').filter(part => part !== '') : [];
         const modulePath = pathParts[0] === 'dashboard' && pathParts.length > 1 ? `/${pathParts[0]}/${pathParts[1]}` : (pathParts[0] === 'dashboard' ? `/${pathParts[0]}` : '');
 
         return (
@@ -220,6 +243,7 @@ const ProductDrilldown = ({ productData }) => {
             </div>
         );
     };
+
     const renderAgentTooltipContent = (o) => {
         const { payload, label } = o;
         return (

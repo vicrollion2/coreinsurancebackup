@@ -1,277 +1,558 @@
 import React, { useState, useEffect } from "react";
 import { API_BASE_URL } from "@utils/api";
-import { useRouter } from 'next/navigation'; // Import useRouter
+import { useRouter } from 'next/navigation';
+import { getToken, getIsAdmin } from "@utils/auth";
 
 const PolicyDetailsPage = ({ policyNo }) => {
-    const [policyData, setPolicyData] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-    const [token, setToken] = useState(null);
-    const router = useRouter(); // Initialize router
+  const [policyData, setPolicyData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [token, setToken] = useState(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const router = useRouter();
 
-    useEffect(() => {
-        const storedToken = localStorage.getItem("token");
-        setToken(storedToken);
-    }, []);
+  useEffect(() => {
+    setToken(getToken());
+    setIsAdmin(getIsAdmin());
+  }, []);
 
-    useEffect(() => {
-        if (!policyNo || !token) {
-            const errorMessage = !policyNo ? "Policy number is missing." : "Authentication token is missing.";
-            setError(errorMessage);
-            setLoading(false);
-            return;
+  useEffect(() => {
+    if (!policyNo || !token) {
+      const errorMessage = !policyNo ? "Policy number is missing." : "Authentication token is missing.";
+      setError(errorMessage);
+      setLoading(false);
+      return;
+    }
+
+    const fetchPolicyDetails = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const response = await fetch(`${API_BASE_URL}/policies/${policyNo}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        const fetchPolicyDetails = async () => {
-            setLoading(true);
-            setError(null);
-            try {
-                const response = await fetch(`${API_BASE_URL}/policies/${policyNo}`, {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                });
+        const data = await response.json();
+        setPolicyData(data?.policy || null);
+        console.log(data);
+      } catch (error) {
+        console.error("Error fetching policy details:", error);
+        setError("Failed to fetch policy details.");
+      } finally {
+        setLoading(false);
+      }
+    };
 
-                if (!response.ok) {
-                    const message = `HTTP error! status: ${response.status}`;
-                    setError(message);
-                    console.error(message);
-                    setLoading(false);
-                    return;
-                }
-
-                const data = await response.json();
-                setPolicyData(data?.policy || null); // Handle null or undefined policy
-            } catch (error) {
-                console.error("Error fetching policy details:", error);
-                setError("Failed to fetch policy details.");
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        if (policyNo) {
-            fetchPolicyDetails();
-        }
-    }, [policyNo, token]);
-
-    if (!policyNo) {
-        return (
-            <div className="container mt-5">
-                <div className="alert alert-danger">Policy number is missing.</div>
-            </div>
-        );
+    if (policyNo) {
+      fetchPolicyDetails();
     }
+  }, [policyNo, token]);
 
-    if (loading) {
-        return (
-            <div className="container mt-5">
-                <p>Loading policy information...</p>
-            </div>
-        );
+  const handleStatusUpdate = async () => {
+    if (!isAdmin || policyData?.status !== "pending") return;
+
+    setIsUpdating(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/policies/${policyNo}/status`, {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ status: "active" }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const data = await response.json();
+      setPolicyData({ ...policyData, status: data.policy.status });
+      alert("Policy status updated to active.");
+    } catch (error) {
+      console.error("Error updating policy status:", error);
+      alert("Failed to update policy status.");
+    } finally {
+      setIsUpdating(false);
     }
+  };
 
-    if (error) {
+  // Function to format field names for display
+  const formatFieldName = (fieldName) => {
+    return fieldName
+      .split(/[_ ]/)
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' ');
+  };
+
+  // Function to render policy details in a structured way
+  const renderPolicyDetailsContent = () => {
+    if (!policyData?.policy_details) return <p className="text-muted mb-0">No details available</p>;
+
+    try {
+      let details = policyData.policy_details;
+      let isArray = false;
+
+      // Parse policy_details if it's a string
+      if (typeof details === 'string') {
+        details = JSON.parse(details);
+        isArray = Array.isArray(details);
+      } else {
+        isArray = Array.isArray(details);
+      }
+
+      // Handle array format (web policies)
+      if (isArray && details.length > 0) {
         return (
-            <div className="container mt-5">
-                <div className="alert alert-danger">Error: {error}</div>
-            </div>
+          <div className="row g-2">
+            {details.map((item, index) => (
+              <div key={index} className="col-12 mt-2 pt-2 border-top">
+                <small className="text-muted d-block mb-1">Vehicle {index + 1}</small>
+                <div className="row g-2">
+                  {Object.entries(item).map(([key, value]) => {
+                    // Skip fields that are redundant or not user-friendly
+                    if (['id', 'policyNumber', 'insurer'].includes(key)) return null;
+                    return (
+                      <div key={key} className="col-6">
+                        <small className="text-muted d-block">{formatFieldName(key)}</small>
+                        <span className="fw-semibold">{value || "N/A"}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
         );
-    }
+      }
 
-    if (!policyData) {
+      // Handle object format (mobile app policies)
+      if (!isArray && typeof details === 'object') {
         return (
-            <div className="container mt-5">
-                <p>No policy data found.</p>
-            </div>
+          <div className="row g-2">
+            {Object.entries(details).map(([key, value]) => {
+              // Skip nested objects and redundant fields
+              if (key === 'vehicle_details' || typeof value === 'object' || ['id', 'policy_number', 'original_policy_number'].includes(key)) return null;
+              return (
+                <div key={key} className="col-6">
+                  <small className="text-muted d-block">{formatFieldName(key)}</small>
+                  <span className="fw-semibold">{value || "N/A"}</span>
+                </div>
+              );
+            })}
+            {details.vehicle_details && typeof details.vehicle_details === 'object' && (
+              <div className="col-12 mt-2 pt-2 border-top">
+                <small className="text-muted d-block mb-1">Vehicle Details</small>
+                <div className="row g-2">
+                  {Object.entries(details.vehicle_details).map(([key, value]) => (
+                    <div key={key} className="col-6">
+                      <small className="text-muted d-block">{formatFieldName(key)}</small>
+                      <span className="fw-semibold">{value || "N/A"}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         );
+      }
+
+      // Fallback for invalid or unparseable data
+      return <p className="text-muted mb-0">{JSON.stringify(details)}</p>;
+    } catch (e) {
+      console.error("Error parsing policy details:", e);
+      return <p className="text-muted mb-0">Invalid policy details format</p>;
     }
+  };
 
-    const renderPolicyDetails = () => (
-        <div className="card mb-4">
-            <div className="card-header bg-primary text-white">
-                <h4 className="card-title h5 text-white">Policy Information</h4>
-            </div>
-            <div className="card-body">
-                <p className="card-text small mb-4 mt-4" style={{ fontSize: '1.1rem' }}>General details about the policy.</p>
-                <div className="row">
-                    <div className="col-md-6">
-                        <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>Policy Number:</span> <span className="text-muted small" style={{fontSize: '1rem'}}>{policyData.policy_no}</span></p>
-                        <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>Status:</span>
-                            <span className={`badge ${policyData.status === "active" ? "bg-success" :
-                                policyData.status === "pending" ? "bg-warning" : "bg-danger"} ml-2`} style={{fontSize: '1rem'}}>
-                                {policyData.status}
-                            </span>
-                        </p>
-                        <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>Start Date:</span> <span className="text-muted small" style={{fontSize: '1rem'}}>{policyData.start_date}</span></p>
-                        <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>Cover Price:</span> <span className="text-muted small" style={{fontSize: '1rem'}}>{policyData.cover_price}</span></p>
-                        <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>Total Price:</span> <span className="text-muted small" style={{fontSize: '1rem'}}>{policyData.total_price}</span></p>
-                    </div>
-                    <div className="col-md-6">
-                        <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>NAICOM Number:</span> <span className="text-muted small" style={{fontSize: '1rem'}}>{policyData.naicom_no || "N/A"}</span></p>
-                        <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>End Date:</span> <span className="text-muted small" style={{fontSize: '1rem'}}>{policyData.end_date}</span></p>
-                        <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>Premium:</span> <span className="text-muted small" style={{fontSize: '1rem'}}>{policyData.premium}</span></p>
-                         <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>Is Renewal:</span>  <span className="text-muted small" style={{fontSize: '1rem'}}>{policyData.is_renewal ? "Yes" : "No"}</span></p>
-                    </div>
-                    <div className="col-12 mt-3 border-top pt-3">
-                         <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>Policy Details:</span></p>
-                        {typeof policyData.policy_details === 'string' ? (
-                            <p className="text-muted small" style={{fontSize: '1rem'}}>{policyData.policy_details || "N/A"}</p>
-                        ) : (
-                            Array.isArray(policyData.policy_details) && policyData.policy_details.length > 0 ? (
-                                <ul className="list-unstyled">
-                                    {policyData.policy_details.map((detail, index) => (
-                                        <li key={index} className="mb-2 border-bottom pb-2">
-                                            {Object.entries(detail).map(([key, value]) => (
-                                                <p key={key} className="mb-1"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>{key}:</span> <span className="text-muted small" style={{fontSize: '1rem'}}>{value || "N/A"}</span></p>
-                                            ))}
-                                        </li>
-                                    ))}
-                                </ul>
-                            ) : (
-                                <p className="text-muted small" style={{fontSize: '1rem'}}>N/A</p>
-                            )
-                        )}
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
-
-    const renderProductInformation = () =>
-        policyData.product && (
-            <div className="card mb-4">
-                <div className="card-header bg-primary text-white">
-                    <h4 className="card-title h5 text-white">Product Information</h4>
-                </div>
-                <div className="card-body">
-                 <p className="card-text small mb-4 mt-4" style={{ fontSize: '1.1rem' }}>Details about the product associated with this policy.</p>
-                    <div className="row">
-                        <div className="col-md-6">
-                            <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>Product ID:</span> <span className="text-muted small" style={{fontSize: '1rem'}}>{policyData.product.id}</span></p>
-                            <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>Category:</span> <span className="text-muted small" style={{fontSize: '1rem'}}>{policyData.product.category_name || "N/A"}</span></p>
-                             <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>Insurance Product:</span> <span className="text-muted small" style={{fontSize: '1rem'}}>{policyData.product.grandparent_name || "N/A"}</span></p>
-                        </div>
-                        <div className="col-md-6">
-                            <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>Name:</span> <span className="text-muted small" style={{fontSize: '1rem'}}>{policyData.product.name}</span></p>
-                            <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>Insurance Type:</span> <span className="text-muted small" style={{fontSize: '1rem'}}>{policyData.product.parent_name || "N/A"}</span></p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        );
-
-    const renderCoverInformation = () =>
-        policyData.cover && (
-            <div className="card mb-4">
-                <div className="card-header bg-primary text-white">
-                    <h4 className="card-title h5 text-white">Cover Information</h4>
-                </div>
-                <div className="card-body">
-                 <p className="card-text small mb-4 mt-4" style={{ fontSize: '1.1rem' }}>Details about the coverage for this policy.</p>
-                    <div className="row">
-                        <div className="col-md-6">
-                            <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>Cover ID:</span> <span className="text-muted small" style={{fontSize: '1rem'}}>{policyData.cover.id}</span></p>
-                        </div>
-                        <div className="col-md-6">
-                            <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>Cover Name:</span> <span className="text-muted small" style={{fontSize: '1rem'}}>{policyData.cover.name || "N/A"}</span></p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        );
-
-    const renderUserInformation = () =>
-        policyData.user && (
-            <div className="card mb-4">
-                <div className="card-header bg-primary text-white">
-                    <h4 className="card-title h5 text-white">User Information</h4>
-                </div>
-                <div className="card-body">
-                 <p className="card-text small mb-4 mt-4" style={{ fontSize: '1.1rem' }}>Details about the policy holder.</p>
-                    <div className="row">
-                        <div className="col-md-6">
-                            <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>User ID:</span> <span className="text-muted small" style={{fontSize: '1rem'}}>{policyData.user.id}</span></p>
-                            <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>Email:</span> <span className="text-muted small" style={{fontSize: '1rem'}}>{policyData.user.email}</span></p>
-                            <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>User Type:</span> <span className="text-muted small" style={{fontSize: '1rem'}}>{policyData.user.user_type || "N/A"}</span></p>
-                        </div>
-                        <div className="col-md-6">
-                            <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>Name:</span> <span className="text-muted small" style={{fontSize: '1rem'}}>{policyData.user.name}</span></p>
-                            <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>Phone:</span> <span className="text-muted small" style={{fontSize: '1rem'}}>{policyData.user.phone || "N/A"}</span></p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        );
-
-    const renderAgentInformation = () =>
-        policyData.agent && (
-            <div className="card mb-4">
-                <div className="card-header bg-primary text-white">
-                    <h4 className="card-title h5 text-white">Agent Information</h4>
-                </div>
-                <div className="card-body">
-                 <p className="card-text small mb-4 mt-4" style={{ fontSize: '1.1rem' }}>Details about the agent associated with this policy.</p>
-                    <div className="row">
-                        <div className="col-md-6">
-                            <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>Agent ID:</span> <span className="text-muted small" style={{fontSize: '1rem'}}>{policyData.agent.id}</span></p>
-                             <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>First Name:</span> <span className="text-muted small" style={{fontSize: '1rem'}}>{policyData.agent.firstname}</span></p>
-                        </div>
-                        <div className="col-md-6">
-                           <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>Last Name:</span> <span className="text-muted small" style={{fontSize: '1rem'}}>{policyData.agent.lastname}</span></p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        );
-
-    const renderTransactionInformation = () =>
-        policyData.transactions && policyData.transactions.length > 0 && (
-            <div className="card">
-                <div className="card-header bg-primary text-white">
-                    <h4 className="card-title h5 text-white">Transaction Information</h4>
-                </div>
-                <div className="card-body">
-                 <p className="card-text small mb-4 mt-4" style={{ fontSize: '1.1rem' }}>Details about the transactions for this policy.</p>
-                    {policyData.transactions.map((transaction) => (
-                        <div key={transaction.id} className="mb-3 border-bottom pb-3 last:border-bottom-0">
-                            <div className="row">
-                                <div className="col-md-6">
-                                    <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>Transaction ID:</span> <span className="text-muted small" style={{fontSize: '1rem'}}>{transaction.id}</span></p>
-                                    <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>Payment Status:</span> <span className="text-muted small" style={{fontSize: '1rem'}}>{transaction.payment_status || "N/A"}</span></p>
-                                    <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>Reference:</span> <span className="text-muted small" style={{fontSize: '1rem'}}>{transaction.reference || "N/A"}</span></p>
-                                </div>
-                                <div className="col-md-6">
-                                     <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>Amount:</span> <span className="text-muted small" style={{fontSize: '1rem'}}>{transaction.amount}</span></p>
-                                    <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>Method:</span> <span className="text-muted small" style={{fontSize: '1rem'}}>{transaction.method || "N/A"}</span></p>
-                                    <p className="mb-2"><span className="font-weight-bold small" style={{fontSize: '1rem'}}>Transaction Reference:</span> <span className="text-muted small" style={{fontSize: '1rem'}}>{transaction.transaction_reference || "N/A"}</span></p>
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            </div>
-        );
-
+  if (!policyNo) {
     return (
-        <div className="container mt-5">
-         <button type="button" className="btn btn-secondary mt-4 mb-4" onClick={() =>  router.back()}>Back</button>
-            <h2 className="mb-4">Policy Details for: {policyNo}</h2>
-            <div className="row">
-                <div className="col-md-6">
-                    {renderPolicyDetails()}
-                    {renderUserInformation()}
-                    {renderAgentInformation()}
-                </div>
-                <div className="col-md-6">
-                    {renderProductInformation()}
-                    {renderCoverInformation()}
-                    {renderTransactionInformation()}
-                </div>
+      <div className="min-h-screen d-flex align-items-center justify-content-center p-3">
+        <div className="card shadow-sm border-0" style={{ maxWidth: '500px' }}>
+          <div className="card-body p-4 text-center">
+            <div className="text-danger mb-3">
+              <i className="bi bi-exclamation-circle display-4"></i>
             </div>
-           
+            <h3 className="card-title text-danger">Policy Number Missing</h3>
+            <p className="card-text">Please provide a valid policy number to view details.</p>
+          </div>
         </div>
+      </div>
     );
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen d-flex align-items-center justify-content-center p-3">
+        <div className="text-center">
+          <div className="spinner-border text-primary mb-3" style={{ width: '2.5rem', height: '2.5rem' }} role="status">
+            <span className="visually-hidden">Loading...</span>
+          </div>
+          <h4 className="text-primary">Loading Policy Information</h4>
+          <p className="text-muted">Please wait while we fetch your policy details</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen d-flex align-items-center justify-content-center p-3">
+        <div className="card shadow-sm border-0" style={{ maxWidth: '500px' }}>
+          <div className="card-body p-4 text-center">
+            <div className="text-danger mb-3">
+              <i className="bi bi-x-circle display-4"></i>
+            </div>
+            <h3 className="card-title text-danger">Error Loading Policy</h3>
+            <p className="card-text">{error}</p>
+            <button
+              onClick={() => router.back()}
+              className="btn btn-primary mt-3"
+            >
+              Go Back
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!policyData) {
+    return (
+      <div className="min-h-screen d-flex align-items-center justify-content-center p-3">
+        <div className="card shadow-sm border-0" style={{ maxWidth: '500px' }}>
+          <div className="card-body p-4 text-center">
+            <div className="text-warning mb-3">
+              <i className="bi bi-search display-4"></i>
+            </div>
+            <h3 className="card-title">Policy Not Found</h3>
+            <p className="card-text">We could not find any policy with the provided number.</p>
+            <button
+              onClick={() => router.back()}
+              className="btn btn-primary mt-3"
+            >
+              Go Back
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const renderPolicyDetails = () => (
+    <div className="card shadow-sm border-0 h-100">
+      <div className="card-header bg-primary text-white py-2">
+        <h6 className="card-title mb-0">
+          <i className="bi bi-file-text me-2"></i>
+          Policy Information
+        </h6>
+      </div>
+      <div className="card-body p-3">
+        <div className="row g-2">
+          <div className="col-6">
+            <small className="text-muted d-block">Policy Number</small>
+            <span className="fw-semibold">{policyData.policy_no}</span>
+          </div>
+          <div className="col-6">
+            <small className="text-muted d-block">Status</small>
+            <span className={`badge ${policyData.status === "active" ? "bg-success" : policyData.status === "pending" ? "bg-warning" : "bg-danger"}`}>
+              {policyData.status}
+            </span>
+          </div>
+          <div className="col-6">
+            <small className="text-muted d-block">Start Date</small>
+            <span className="fw-semibold">{policyData.start_date}</span>
+          </div>
+          <div className="col-6">
+            <small className="text-muted d-block">End Date</small>
+            <span className="fw-semibold">{policyData.end_date}</span>
+          </div>
+          <div className="col-6">
+            <small className="text-muted d-block">Cover Price</small>
+            <span className="fw-semibold">₦{policyData.cover_price}</span>
+          </div>
+          <div className="col-6">
+            <small className="text-muted d-block">Premium</small>
+            <span className="fw-semibold">₦{policyData.premium}</span>
+          </div>
+          <div className="col-6">
+            <small className="text-muted d-block">Total Price</small>
+            <span className="fw-semibold">₦{policyData.total_price}</span>
+          </div>
+          <div className="col-6">
+            <small className="text-muted d-block">NAICOM Number</small>
+            <span className="fw-semibold">{policyData.naicom_no || "N/A"}</span>
+          </div>
+          <div className="col-6">
+            <small className="text-muted d-block">Is Renewal</small>
+            <span className="fw-semibold">{policyData.is_renewal ? "Yes" : "No"}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderPolicyDetailsBox = () => (
+    <div className="card shadow-sm border-0 h-100">
+      <div className="card-header bg-primary text-white py-2">
+        <h6 className="card-title mb-0">
+          <i className="bi bi-info-circle me-2"></i>
+          Policy Details
+        </h6>
+      </div>
+      <div className="card-body p-3">
+        {renderPolicyDetailsContent()}
+      </div>
+    </div>
+  );
+
+  const renderProductInformation = () => policyData.product && (
+    <div className="card shadow-sm border-0 h-100">
+      <div className="card-header bg-primary text-white py-2">
+        <h6 className="card-title mb-0">
+          <i className="bi bi-box me-2"></i>
+          Product Information
+        </h6>
+      </div>
+      <div className="card-body p-3">
+        <div className="row g-2">
+          <div className="col-6">
+            <small className="text-muted d-block">Product ID</small>
+            <span className="fw-semibold">{policyData.product.id}</span>
+          </div>
+          <div className="col-6">
+            <small className="text-muted d-block">Name</small>
+            <span className="fw-semibold">{policyData.product.name}</span>
+          </div>
+          <div className="col-6">
+            <small className="text-muted d-block">Category</small>
+            <span className="fw-semibold">{policyData.product.category_name || "N/A"}</span>
+          </div>
+          <div className="col-6">
+            <small className="text-muted d-block">Insurance Type</small>
+            <span className="fw-semibold">{policyData.product.parent_name || "N/A"}</span>
+          </div>
+          <div className="col-12">
+            <small className="text-muted d-block">Insurance Product</small>
+            <span className="fw-semibold">{policyData.product.grandparent_name || "N/A"}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderCoverInformation = () => policyData.cover && (
+    <div className="card shadow-sm border-0 h-100">
+      <div className="card-header bg-primary text-white py-2">
+        <h6 className="card-title mb-0">
+          <i className="bi bi-shield me-2"></i>
+          Cover Information
+        </h6>
+      </div>
+      <div className="card-body p-3">
+        <div className="row g-2">
+          <div className="col-6">
+            <small className="text-muted d-block">Cover ID</small>
+            <span className="fw-semibold">{policyData.cover.id}</span>
+          </div>
+          <div className="col-6">
+            <small className="text-muted d-block">Cover Name</small>
+            <span className="fw-semibold">{policyData.cover.name || "N/A"}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderUserInformation = () => policyData.user && (
+    <div className="card shadow-sm border-0 h-100">
+      <div className="card-header bg-primary text-white py-2">
+        <h6 className="card-title mb-0">
+          <i className="bi bi-person me-2"></i>
+          Policy Holder
+        </h6>
+      </div>
+      <div className="card-body p-3">
+        <div className="row g-2">
+          <div className="col-6">
+            <small className="text-muted d-block">User ID</small>
+            <span className="fw-semibold">{policyData.user.id}</span>
+          </div>
+          <div className="col-6">
+            <small className="text-muted d-block">Name</small>
+            <span className="fw-semibold">{policyData.user.name}</span>
+          </div>
+          <div className="col-6">
+            <small className="text-muted d-block">Email</small>
+            <span className="fw-semibold">{policyData.user.email}</span>
+          </div>
+          <div className="col-6">
+            <small className="text-muted d-block">Phone</small>
+            <span className="fw-semibold">{policyData.user.phone || "N/A"}</span>
+          </div>
+          <div className="col-12">
+            <small className="text-muted d-block">User Type</small>
+            <span className="fw-semibold">{policyData.user.user_type || "N/A"}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderAgentInformation = () => policyData.agent && (
+    <div className="card shadow-sm border-0 h-100">
+      <div className="card-header bg-primary text-white py-2">
+        <h6 className="card-title mb-0">
+          <i className="bi bi-person-badge me-2"></i>
+          Agent Information
+        </h6>
+      </div>
+      <div className="card-body p-3">
+        <div className="row g-2">
+          <div className="col-6">
+            <small className="text-muted d-block">Agent ID</small>
+            <span className="fw-semibold">{policyData.agent.id}</span>
+          </div>
+          <div className="col-6">
+            <small className="text-muted d-block">First Name</small>
+            <span className="fw-semibold">{policyData.agent.firstname}</span>
+          </div>
+          <div className="col-12">
+            <small className="text-muted d-block">Last Name</small>
+            <span className="fw-semibold">{policyData.agent.lastname}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderTransactionInformation = () => policyData.transactions && policyData.transactions.length > 0 && (
+    <div className="card shadow-sm border-0">
+      <div className="card-header bg-primary text-white py-2">
+        <h6 className="card-title mb-0">
+          <i className="bi bi-credit-card me-2"></i>
+          Transaction Information
+        </h6>
+      </div>
+      <div className="card-body p-3">
+        <div className="row g-2">
+          {policyData.transactions.map((transaction) => (
+            <div key={transaction.id} className="col-12 mb-3 pb-2 border-bottom">
+              <div className="row g-2">
+                <div className="col-6 col-md-3">
+                  <small className="text-muted d-block">Transaction ID</small>
+                  <span className="fw-semibold">{transaction.id}</span>
+                </div>
+                <div className="col-6 col-md-3">
+                  <small className="text-muted d-block">Payment Status</small>
+                  <span className="fw-semibold">{transaction.payment_status || "N/A"}</span>
+                </div>
+                <div className="col-6 col-md-3">
+                  <small className="text-muted d-block">Amount</small>
+                  <span className="fw-semibold">₦{transaction.amount}</span>
+                </div>
+                <div className="col-6 col-md-3">
+                  <small className="text-muted d-block">Method</small>
+                  <span className="fw-semibold">{transaction.method || "N/A"}</span>
+                </div>
+                <div className="col-6 col-md-6">
+                  <small className="text-muted d-block">Reference</small>
+                  <span className="fw-semibold">{transaction.reference || "N/A"}</span>
+                </div>
+                <div className="col-6 col-md-6">
+                  <small className="text-muted d-block">Transaction Reference</small>
+                  <span className="fw-semibold">{transaction.transaction_reference || "N/A"}</span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen py-4">
+      <div className="container">
+        <div className="row mb-3">
+          <div classlistening className="col-12">
+            <div className="d-flex justify-content-between align-items-center mb-2">
+              <div>
+                <h2 className="h4 mb-0">Policy Details</h2>
+                <small className="text-muted">Policy number: {policyNo}</small>
+              </div>
+              <div className="d-flex gap-2">
+                {isAdmin && policyData.status === "pending" && (
+                  <button
+                    onClick={handleStatusUpdate}
+                    disabled={isUpdating}
+                    className={`btn ${isUpdating ? "btn-secondary" : "btn-success"}`}
+                  >
+                    {isUpdating ? (
+                      <>
+                        <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                        Updating...
+                      </>
+                    ) : (
+                      <>
+                        <i className="bi bi-check-circle me-2"></i>
+                        Activate Policy
+                      </>
+                    )}
+                  </button>
+                )}
+                <button
+                  onClick={() => router.back()}
+                  className="btn btn-outline-primary"
+                >
+                  <i className="bi bi-arrow-left me-1"></i>
+                  Back
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="row g-3">
+          <div className="col-md-6">
+            {renderPolicyDetails()}
+          </div>
+          <div className="col-md-6">
+            {renderPolicyDetailsBox()}
+          </div>
+          <div className="col-md-6">
+            {renderProductInformation()}
+          </div>
+          <div className="col-md-6">
+            {renderUserInformation()}
+          </div>
+          <div className="col-md-6">
+            {renderCoverInformation()}
+          </div>
+          <div className="col-md-6">
+            {renderAgentInformation()}
+          </div>
+          <div className="col-12">
+            {renderTransactionInformation()}
+          </div>
+        </div>
+      </div>
+
+      <style jsx>{`
+        .card {
+          transition: transform 0.2s;
+        }
+        .card:hover {
+          transform: translateY(-2px);
+        }
+      `}</style>
+    </div>
+  );
 };
 
 export default PolicyDetailsPage;

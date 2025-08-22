@@ -92,31 +92,21 @@ const [commissionData, setCommissionData] = useState({
   
 
 
-  const fetchProducts = async () => {
-    try {
-      const response = await fetchData('products'); // replace with your actual endpoint
-      console.log('Products fetched successfully:', response);
-  
-      // Filter to get the main products (where parent_id is null)
-      const mainProducts = response.filter(product => product.parent_id === null);
-  
-      // For each main product, fetch the children (products where parent_id matches the main product's id)
-      const productsWithChildren = mainProducts.map(mainProduct => {
-        const children = response.filter(product => product.parent_id === mainProduct.id);
-        return {
-          mainProduct,
-          children
-        };
-      });
-  
-      console.log('Main products with their children:', productsWithChildren);
-  
-      // Update the state with the main products and their respective children
-      setProducts(productsWithChildren);
-    } catch (error) {
-      console.error('Error fetching products:', error);
-    }
-  };
+   // Function to fetch product data from the API
+   const fetchProducts = async () => {
+     try {
+       const response = await fetchData('products'); // Replace with your actual endpoint
+       console.log('Raw Products fetched successfully:', response);
+ 
+       // MODIFIED: Filter to get only main products (where parent_id is null)
+       const mainProducts = response.filter(product => product.parent_id === null);
+       console.log('Main Products only:', mainProducts);
+       setProducts(mainProducts); // Set state with only main products
+ 
+     } catch (error) {
+       console.error('Error fetching products:', error);
+     }
+   };
   
   
   
@@ -311,32 +301,28 @@ const [commissionData, setCommissionData] = useState({
   </div>
 
 
-    <div className="form-row mb-4">
-      <div className="form-group col-md-6">
-        <label htmlFor="productSelect">Product</label>
-        <select
-          className="form-control"
-          id="productSelect"
-          value={commissionData.productId}
-          onChange={(e) => setCommissionData({ ...commissionData, productId: e.target.value })}
-        >
-          <option value="">Select Product</option>
-
-          {products.map(({ mainProduct, children }) => (
-            <>
-              <option disabled style={{ fontWeight: 'bold' }}>
-                {mainProduct.name}
-              </option>
-              {children.map((child) => (
-                <option key={child.id} value={child.id}>
-                  {child.name}
-                </option>
-              ))}
-            </>
-          ))}
-        </select>
-      </div>
-      </div>
+  <div className="form-row mb-4">
+                          <div className="form-group col-md-6">
+                            <label htmlFor="productSelect">Product</label>
+                            <select
+                              className="form-control"
+                              id="productSelect"
+                              value={commissionData.productId}
+                              onChange={(e) => {
+                                console.log('Selected Product ID:', e.target.value);
+                                setCommissionData({ ...commissionData, productId: e.target.value });
+                              }}
+                            >
+                              <option value="">Select Product</option>
+                              {/* MODIFIED: Iterate directly over the filtered main products array */}
+                              {products.map((product) => (
+                                <option key={product.id} value={String(product.id)}> {/* Ensure value is a string */}
+                                  {product.name}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          </div>
 
   <div className="form-row mb-4">
     {/* User Type always shown */}

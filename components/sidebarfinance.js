@@ -207,10 +207,10 @@ const Sidebar = () => {
               <span class="menu-header-text" data-i18n="Reports & Analytics">Reports & Analytics</span>
             </li>
             <li class="menu-item">
-                <Link href="/dashboard/finance/reports/customers" legacyBehavior>
+                <Link href="/dashboard/finance/reports" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bar-chart-2-line"></i>
-                    <div data-i18n="Customers">Customers</div>
+                    <div data-i18n="Customers">All Reports</div>
                   </a>
                   </Link>
                 </li>

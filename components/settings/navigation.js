@@ -22,6 +22,11 @@ const InnerNavigation = () => {
     { href: `${basePath}/general/policies`, label: "Insurance", icon: "ri-function-line" },
     { href: `${basePath}/general/approval`, label: "Approvals", icon: "ri-check-line" },
     { href: `${basePath}/general/regions`, label: "Regions", icon: "ri-map-pin-line" },
+    { href: `${basePath}/general/treaties`, label: "Treaty Table", icon: "ri-map-pin-line" },
+    { href: `${basePath}/general/uploadtreaty`, label: "Upload Treaty Table", icon: "ri-map-pin-line" },
+    { href: `${basePath}/general/reinsurecompanies`, label: "Reinsurance Companies", icon: "ri-map-pin-line" },
+    { href: `${basePath}/general/cedingcompanies`, label: "Ceding Companies", icon: "ri-map-pin-line" },
+    { href: `${basePath}/general/claimsapprovalsettings`, label: "Claims Approval", icon: "ri-map-pin-line" },
   ];
 
   const handleNavigation = (href) => {
