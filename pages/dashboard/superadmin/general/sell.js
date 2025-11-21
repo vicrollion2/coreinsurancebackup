@@ -7,7 +7,7 @@ import axios from 'axios';
 const ProductCategoryVisibilitySettings = () => {
   const [products, setProducts] = useState([]);
   const [selectedCategories, setSelectedCategories] = useState(new Set());
-  const [applyTo, setApplyTo] = useState('agent'); // 'agent', 'broker', or 'customer'
+  const [applyTo, setApplyTo] = useState('agent'); // 'agent', 'broker', 'customer', 'marketer', 'customerService', 'staff'
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
@@ -31,12 +31,12 @@ const ProductCategoryVisibilitySettings = () => {
         .filter(cat =>
           assignedVisibility.some(item =>
             item.id === cat.id &&
-            (item.agents == "1" || item.brokers == "1" || item.customers == "1")
+            (item.agents == "1" || item.brokers == "1" || item.customers == "1" || 
+             item.marketers == "1" || item.customer_service == "1" || item.staff == "1")
           )
         )
     );
   }, [products, assignedVisibility]);
-  
 
   const fetchProductsWithHierarchy = async () => {
     try {
@@ -115,14 +115,24 @@ const ProductCategoryVisibilitySettings = () => {
     if (showForm) {
       const initiallyChecked = new Set();
       products.flatMap(p => [p, ...p.subcategories]).forEach(cat => {
-        const visibilityField = 
-          newApplyTo === 'agent' ? 'agents' : 
-          newApplyTo === 'broker' ? 'brokers' : 'customers';
+        const visibilityField = getVisibilityFieldName(newApplyTo);
         if (assignedVisibility.find(item => item.id === cat.id && item[visibilityField] == "1")) {
           initiallyChecked.add(cat.id);
         }
       });
       setSelectedCategories(initiallyChecked);
+    }
+  };
+
+  const getVisibilityFieldName = (role) => {
+    switch (role) {
+      case 'agent': return 'agents';
+      case 'broker': return 'brokers';
+      case 'customer': return 'customers';
+      case 'marketer': return 'marketers';
+      case 'customerService': return 'customer_service';
+      case 'staff': return 'staff';
+      default: return role;
     }
   };
 
@@ -154,7 +164,7 @@ const ProductCategoryVisibilitySettings = () => {
       );
 
       console.log('Visibility updated successfully:', response.data);
-      setSuccessMessage(response.data.message || `Category visibility updated successfully for ${applyTo}s!`);
+      setSuccessMessage(response.data.message || `Category visibility updated successfully for ${getVisibilityLabel(applyTo)}!`);
       setSelectedCategories(new Set());
       await fetchAssignedVisibilityData();
       setShowForm(false);
@@ -174,9 +184,7 @@ const ProductCategoryVisibilitySettings = () => {
     if (!showForm) {
       const initiallyChecked = new Set();
       products.flatMap(p => [p, ...p.subcategories]).forEach(cat => {
-        const visibilityField = 
-          applyTo === 'agent' ? 'agents' : 
-          applyTo === 'broker' ? 'brokers' : 'customers';
+        const visibilityField = getVisibilityFieldName(applyTo);
         if (assignedVisibility.find(item => item.id === cat.id && item[visibilityField] == "1")) {
           initiallyChecked.add(cat.id);
         }
@@ -190,6 +198,9 @@ const ProductCategoryVisibilitySettings = () => {
       case 'agent': return 'Agents';
       case 'broker': return 'Brokers';
       case 'customer': return 'Customers';
+      case 'marketer': return 'Marketers';
+      case 'customerService': return 'Customer Service';
+      case 'staff': return 'Staff';
       default: return type;
     }
   };
@@ -224,6 +235,9 @@ const ProductCategoryVisibilitySettings = () => {
                       <option value="agent">Agents</option>
                       <option value="broker">Brokers</option>
                       <option value="customer">Customers</option>
+                      <option value="marketer">Marketers</option>
+                      <option value="customerService">Customer Service</option>
+                      <option value="staff">Staff</option>
                     </select>
                     <div className="form-text">Choose who can see the selected categories.</div>
 
@@ -305,6 +319,9 @@ const ProductCategoryVisibilitySettings = () => {
                           <th>Agents</th>
                           <th>Brokers</th>
                           <th>Customers</th>
+                          <th>Marketers</th>
+                          <th>Customer Service</th>
+                          <th>Staff</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -314,11 +331,14 @@ const ProductCategoryVisibilitySettings = () => {
                             <td>{assignedVisibility.find(item => item.id === cat.id && item.agents == "1") ? 'Yes' : 'No'}</td>
                             <td>{assignedVisibility.find(item => item.id === cat.id && item.brokers == "1") ? 'Yes' : 'No'}</td>
                             <td>{assignedVisibility.find(item => item.id === cat.id && item.customers == "1") ? 'Yes' : 'No'}</td>
+                            <td>{assignedVisibility.find(item => item.id === cat.id && item.marketers == "1") ? 'Yes' : 'No'}</td>
+                            <td>{assignedVisibility.find(item => item.id === cat.id && item.customer_service == "1") ? 'Yes' : 'No'}</td>
+                            <td>{assignedVisibility.find(item => item.id === cat.id && item.staff == "1") ? 'Yes' : 'No'}</td>
                           </tr>
                         ))}
                         {visibleCategoriesInTable.length === 0 && (
                           <tr>
-                            <td colSpan="4" className="text-center">No categories with visibility settings found.</td>
+                            <td colSpan="7" className="text-center">No categories with visibility settings found.</td>
                           </tr>
                         )}
                       </tbody>

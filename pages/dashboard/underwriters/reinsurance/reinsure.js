@@ -1,4 +1,3 @@
-
 import DashboardLayout from '@components/layoutunderwriter';
 import Link from "next/link";
 import { useState, useEffect } from "react";
@@ -29,9 +28,9 @@ const formatDate = (date) => {
     });
 };
 
-// --- ManagePolicies Component ---
 const ManagePolicies = () => {
     const router = useRouter();
+    const { refresh } = router.query; // Extract refresh query param
     const [policies, setPolicies] = useState([]);
     const [searchQuery, setSearchQuery] = useState("");
     const [currentPage, setCurrentPage] = useState(0);
@@ -48,126 +47,103 @@ const ManagePolicies = () => {
         }
     }, []);
 
-    useEffect(() => {
-        const loadPolicies = async () => {
-            if (!authToken) {
-                setLoading(false);
-                setError("Authentication token not found. Please log in.");
-                return;
-            }
+    const loadPolicies = async () => {
+        if (!authToken) {
+            setLoading(false);
+            setError("Authentication token not found. Please log in.");
+            return;
+        }
 
-            setLoading(true);
-            setError(null);
-            try {
-                const response = await axios.get(`${API_BASE_URL}/underwriter/dashboard/paid-policies`, {
-                    headers: {
-                        'Authorization': `Bearer ${authToken}`,
-                        'Accept': 'application/json',
-                    }
-                });
-
-                if (
-                    response.data &&
-                    response.data.success &&
-                    Array.isArray(response.data.active_policies_data)
-                ) {
-                    setPolicies(response.data.active_policies_data);
-                } else {
-                    console.error("Invalid API response format:", response.data);
-                    setPolicies([]);
-                    setError("Failed to load policies: Invalid data format.");
-                }
-            } catch (err) {
-                console.error("Error fetching policies:", err);
-                setError(err.response?.data?.message || "Error fetching policies. Please try again.");
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        loadPolicies();
-    }, [authToken]);
-
-    const handleStartReinsuranceSession = async (policy) => {
         setLoading(true);
-        setNotification(null);
-
+        setError(null);
         try {
-            const requestBody = {
-                policy_id: policy.policy_id,
-            };
-
-            const response = await axios.post(
-                `${API_BASE_URL}/reinsurance-sessions/initial-create`,
-                requestBody,
-                {
-                    headers: {
-                        'Authorization': `Bearer ${authToken}`,
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json',
-                    },
+            const response = await axios.get(`${API_BASE_URL}/underwriter/dashboard/paid-policies`, {
+                headers: {
+                    'Authorization': `Bearer ${authToken}`,
+                    'Accept': 'application/json',
                 }
-            );
+            });
 
-            const responseData = response.data;
-
-            if (responseData.success) {
-                setNotification({ type: "success", message: responseData.message || "Reinsurance session initiated successfully!" });
-
-                setPolicies(prevPolicies =>
-                    prevPolicies.map(p =>
-                        p.policy_id === policy.policy_id
-                            ? { ...p, reinsurance_session_id: responseData.session.id }
-                            : p
-                    )
-                );
-
-                router.push({
-                    pathname: '/dashboard/underwriters/reinsurance/reinsurance-session',
-                    query: {
-                        policyId: policy.policy_id,
-                        policyNumber: policy.policy_number,
-                        businessClassId: policy.business_class_id,
-                        businessClassName: policy.business_class_name,
-                        categoryId: policy.category_id,
-                        categoryName: policy.category_name,
-                        subCategoryId: policy.sub_category_id,
-                        subCategoryName: policy.sub_category_name,
-                        specificCoverTypeId: policy.specific_cover_type_id,
-                        specificCoverTypeName: policy.cover_details?.cover_name,
-                        coverPrice: policy.cover_details?.price_from_cover,
-                        coverPremium: policy.cover_details?.premium_from_cover,
-                        sessionId: responseData.session.id,
-                        session_id: responseData.session.session_id,
-                        customerId: policy.customer?.id,
-                        customerName: policy.customer?.name,
-                        customerEmail: policy.customer?.email,
-                        customerPhone: policy.customer?.phone,
-                        customerUserType: policy.customer?.user_type,
-                        agentId: policy.agent?.id,
-                        agentName: policy.agent?.name,
-                        agentEmail: policy.agent?.email,
-                        agentPhone: policy.agent?.phone,
-                        carDetails: typeof policy.car_details === 'string' ? policy.car_details : JSON.stringify(policy.car_details),
-                    },
-                });
+            if (
+                response.data &&
+                response.data.success &&
+                Array.isArray(response.data.active_policies_data)
+            ) {
+                console.log("Fetched policies from /paid-policies:", response.data.active_policies_data);
+                setPolicies(response.data.active_policies_data);
             } else {
-                setNotification({ type: "error", message: responseData.message || "Failed to initiate reinsurance session." });
-                if (responseData.errors) {
-                    console.error("Backend validation errors:", responseData.errors);
-                }
+                console.error("Invalid API response format:", response.data);
+                setPolicies([]);
+                setError("Failed to load policies: Invalid data format.");
             }
         } catch (err) {
-            console.error("Error initiating reinsurance session:", err);
-            setNotification({
-                type: "error",
-                message: err.response?.data?.message || "An error occurred while initiating the reinsurance session. Please check your network or try again."
-            });
+            console.error("Error fetching policies:", err);
+            setError(err.response?.data?.message || "Error fetching policies. Please try again.");
         } finally {
             setLoading(false);
         }
     };
 
+    useEffect(() => {
+        loadPolicies();
+    }, [authToken, refresh]);
+
+    useEffect(() => {
+        const enrichPoliciesWithSessions = async () => {
+            if (!authToken || policies.length === 0) return;
+
+            try {
+                const sessionPromises = policies.map(async (p) => {
+                    try {
+                        const response = await axios.get(`${API_BASE_URL}/reinsurance-sessions/policy/${p.policy_id}`, {
+                            headers: { 'Authorization': `Bearer ${authToken}` }
+                        });
+
+                        console.log(`Response for policy ${p.policy_id}:`, response.data);
+
+                        if (response.data.success && response.data.session) {
+                            return { policy_id: p.policy_id, session_id: response.data.session.id };
+                        }
+                        return { policy_id: p.policy_id, session_id: null };
+                    } catch (err) {
+                        console.error(`Error fetching session for policy ${p.policy_id}:`, err.response?.data || err.message);
+                        return { policy_id: p.policy_id, session_id: null };
+                    }
+                });
+
+                const results = await Promise.all(sessionPromises);
+                console.log("Enrichment results:", results);
+
+                const enrichedPolicies = policies.map(p => {
+                    const result = results.find(r => r && r.policy_id === p.policy_id);
+                    return {
+                        ...p,
+                        reinsurance_session_id: result ? result.session_id : p.reinsurance_session_id
+                    };
+                });
+
+                console.log("Enriched policies:", enrichedPolicies);
+                setPolicies(enrichedPolicies);
+            } catch (err) {
+                console.error("Error during policy enrichment:", err);
+                setError("Failed to enrich policies with reinsurance session data.");
+            }
+        };
+
+        enrichPoliciesWithSessions();
+    }, [policies, authToken]);
+
+    const handleStartReinsuranceSession = async (policy) => {
+        router.push({
+            pathname: '/dashboard/underwriters/reinsurance/reinsurance-session',
+            query: {
+                policyId: policy.policy_id,        // ← FIXED: was policy.id
+                sessionId: policy.reinsurance_session_id || null
+            }
+        });
+    };
+
+    
     const handleViewReinsuranceSession = (policyId) => {
         const policyToView = policies.find(p => p.policy_id === policyId);
         if (policyToView && policyToView.reinsurance_session_id) {

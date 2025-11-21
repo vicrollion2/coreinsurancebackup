@@ -1,981 +1,731 @@
-import { useForm } from 'react-hook-form';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import axios from 'axios';
-import DashboardAgent from '@components/layoutagents';
 import { API_BASE_URL } from '@utils/api';
+import { useForm } from 'react-hook-form';
+import DashboardAgent from '@components/layoutagents';
 
-// Centralized validation rules
-const validationRules = {
-  fullNames: { required: 'Full names are required.' },
-  title: { required: 'Title is required.' },
-  placeOfBirth: { required: 'Place of birth is required.' },
-  dateOfBirth: { required: 'Date of birth is required.' },
-  ageNextBirthday: { required: 'Age next birthday is required.' },
-  sex: { required: 'Sex is required.' },
-  maritalStatus: { required: 'Marital status is required.' },
-  postalAddress: { required: 'Postal address is required.' },
-  residentialAddress: { required: 'Residential address is required.' },
-  telephoneNo: { required: 'Telephone number is required.' },
-  email: { required: 'Email address is required.' },
-  occupation: { required: 'Occupation is required.' },
-  employerAddress: { required: 'Employer address is required.' },
-  sumAssured: { required: 'Sum assured is required.' },
-  commencementDate: { required: 'Commencement date is required.' },
-  duration: { required: 'Duration is required.' },
-  premiumPayable: { required: 'Premium payable is required.' },
-  modeOfPayment: { required: 'Mode of payment is required.' },
-  beneficiaryName: { required: 'Beneficiary name is required.' },
-  beneficiaryAge: { required: 'Beneficiary age is required.' },
-  beneficiaryRelationship: { required: 'Beneficiary relationship is required.' },
-  beneficiaryAddress: { required: 'Beneficiary address is required.' },
-  hasOtherAssurances: { required: 'Please state if you have other assurances.' },
-  doctorName: { required: 'Doctor name is required.' },
-  doctorAddress: { required: 'Doctor address is required.' },
-  lastMedicalTreatment: { required: 'Last medical treatment information is required.' },
-  declarationAgreed: { required: 'You must agree to the declaration.' },
-};
-
-// Assurance types options
-const assuranceTypes = [
-  { id: 'term', name: 'Term Assurance' },
-  { id: 'whole', name: 'Whole Life Assurance' },
-  { id: 'annuity', name: 'Annuity' },
-  { id: 'endowment', name: 'Endowment' },
-  { id: 'investment', name: 'Investment Linked' },
-];
-
-const LifeAssuranceProposalForm = ({ onSubmit, isSubmitting }) => {
+const LifeAssuranceProposalForm = () => {
   const router = useRouter();
-  const { policyId } = router.query;
-  const { id: coverId, parent_id: productId } = router.query; 
-
+  const { productId, coverId } = router.query;
+  
   // State management
-  const [formErrors, setFormErrors] = useState({});
   const [loading, setLoading] = useState(false);
-  const [paymentProcessing, setPaymentProcessing] = useState(false);
-  const [selectedAssuranceTypes, setSelectedAssuranceTypes] = useState([]);
+  const [premium, setPremium] = useState(null);
+  const [premiumBreakdown, setPremiumBreakdown] = useState(null);
+  const [showQuotationModal, setShowQuotationModal] = useState(false);
   const [passportPhoto, setPassportPhoto] = useState(null);
-  const [passportPhotoError, setPassportPhotoError] = useState('');
-  const [selectedSupportingFiles, setSelectedSupportingFiles] = useState([]);
-  const [supportingFileErrors, setSupportingFileErrors] = useState('');
-
+  const [supportingDocuments, setSupportingDocuments] = useState([]);
+  const [quotationAccepted, setQuotationAccepted] = useState(false);
+  const [digitalConsent, setDigitalConsent] = useState(false);
+  const [paymentFrequency, setPaymentFrequency] = useState('annually');
+  const [calculatedAge, setCalculatedAge] = useState(0);
+  
   // React Hook Form setup
   const {
     register,
     handleSubmit,
-    watch,
     setValue,
-    formState: { errors: hookFormErrors },
+    watch,
+    formState: { errors },
+    trigger
   } = useForm({
-    mode: 'onTouched',
+    mode: 'onChange',
   });
 
   // Watch fields for conditional rendering
-  const hasOtherAssurances = watch('hasOtherAssurances');
-  const declarationAgreed = watch('declarationAgreed');
-  const paymentMethod = watch('paymentMethod');
+  const watchPolicyType = watch('policyType');
+  const watchSumAssured = watch('sumAssured');
+  const watchDateOfBirth = watch('dateOfBirth');
 
-  // Handle assurance type changes
-  const handleAssuranceTypeChange = (e) => {
-    const value = e.target.value;
-    setSelectedAssuranceTypes((prev) =>
-      e.target.checked ? [...prev, value] : prev.filter((type) => type !== value)
-    );
+  // Calculate age from date of birth
+  const calculateAge = (dob) => {
+    if (!dob) return 0;
+    
+    // Parse the date string properly (YYYY-MM-DD format)
+    const [year, month, day] = dob.split('-').map(Number);
+    const birthDate = new Date(year, month - 1, day); // Month is 0-indexed in JavaScript
+    const today = new Date();
+    
+    // Check if birthDate is a valid date
+    if (isNaN(birthDate.getTime())) return 0;
+    
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const monthDiff = today.getMonth() - birthDate.getMonth();
+    
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+      age--;
+    }
+    
+    return age;
   };
 
-  // Sync assurance types with form
+  // Update age when date of birth changes
   useEffect(() => {
-    setValue('typeOfAssurance', selectedAssuranceTypes.join(', '));
-  }, [selectedAssuranceTypes, setValue]);
-
-  // Handle passport photo upload
-  const handlePassportPhotoChange = (event) => {
-    const file = event.target.files[0];
-    if (!file) return;
-
-    if (file.size > 2 * 1024 * 1024) {
-      setPassportPhotoError('Passport photo is too large (max 2MB).');
-      return;
+    if (watchDateOfBirth) {
+      const age = calculateAge(watchDateOfBirth);
+      setCalculatedAge(age);
+    } else {
+      setCalculatedAge(0);
     }
+  }, [watchDateOfBirth]);
 
-    const allowedTypes = ['image/jpeg', 'image/png'];
-    if (!allowedTypes.includes(file.type)) {
-      setPassportPhotoError('Only JPG and PNG images are allowed for passport photo.');
-      return;
-    }
-
-    setPassportPhotoError('');
-    setPassportPhoto(file);
+  // Format currency
+  const formatCurrency = (amount) => {
+    if (!amount || isNaN(amount)) return '₦0.00';
+    
+    return new Intl.NumberFormat('en-NG', {
+      style: 'currency',
+      currency: 'NGN',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(amount);
   };
 
-  // Handle supporting files upload
-  const handleSupportingFileChange = (event) => {
-    const files = Array.from(event.target.files);
-    const currentErrors = [];
-    const validFiles = files.filter((file) => {
-      if (file.size > 5 * 1024 * 1024) {
-        currentErrors.push(`File ${file.name} is too large (max 5MB).`);
-        return false;
-      }
-      const allowedTypes = ['image/jpeg', 'image/png', 'application/pdf'];
-      if (!allowedTypes.includes(file.type)) {
-        currentErrors.push(`File ${file.name} has an unsupported type. Only JPG, PNG, PDF allowed.`);
-        return false;
-      }
-      return true;
-    });
-
-    setSupportingFileErrors(currentErrors.join(' '));
-    setSelectedSupportingFiles((prevFiles) => [...prevFiles, ...validFiles]);
-    event.target.value = '';
-  };
-
-  // Remove supporting file
-  const handleRemoveSupportingFile = (fileName) => {
-    setSelectedSupportingFiles((prevFiles) => prevFiles.filter((file) => file.name !== fileName));
-  };
-
-  // Form validation
-  const validateForm = (data) => {
-    const errors = {};
-    Object.entries(validationRules).forEach(([key, rule]) => {
-      if (!data[key] && rule.required) {
-        errors[key] = rule.required;
-      }
-    });
-    if (selectedAssuranceTypes.length === 0) {
-      errors.typeOfAssurance = 'At least one type of assurance is required.';
-    }
-    if (!passportPhoto) {
-      errors.passportPhoto = 'Passport photograph is required.';
-    }
-    if (paymentMethod === 'online' && !data.email) {
-      errors.email = 'Email is required for online payment.';
-    }
-    return errors;
-  };
-
-  // Form submission
-  const handleFormSubmit = async (data) => {
-    const validationErrors = validateForm(data);
-    setFormErrors(validationErrors);
-
-    if (Object.keys(validationErrors).length > 0) {
-      return;
-    }
-
-    // Prepare policy details JSON (identical to original)
-    const policyDetails = {
-      personal_info: {
-        full_names: data.fullNames,
-        title: data.title,
-        place_of_birth: data.placeOfBirth,
-        date_of_birth: data.dateOfBirth,
-        age_next_birthday: data.ageNextBirthday,
-        sex: data.sex,
-        marital_status: data.maritalStatus,
-      },
-      contact_info: {
-        postal_address: data.postalAddress,
-        residential_address: data.residentialAddress,
-        telephone: data.telephoneNo,
-        gsm: data.gsm,
-        email: data.email,
-      },
-      occupation_info: {
-        occupation: data.occupation,
-        employer_address: data.employerAddress,
-      },
-      assurance_details: {
-        type: selectedAssuranceTypes,
-        sum_assured: data.sumAssured,
-        additional_benefit: data.additionalBenefit,
-        commencement_date: data.commencementDate,
-        duration: data.duration,
-        premium_payable: data.premiumPayable,
-        mode_of_payment: data.modeOfPayment,
-      },
-      beneficiary_info: {
-        name: data.beneficiaryName,
-        age: data.beneficiaryAge,
-        relationship: data.beneficiaryRelationship,
-        address: data.beneficiaryAddress,
-      },
-      medical_info: {
-        has_other_assurances: data.hasOtherAssurances,
-        other_assurances_details: data.otherAssurancesDetails,
-        doctor_name: data.doctorName,
-        doctor_address: data.doctorAddress,
-        last_medical_treatment: data.lastMedicalTreatment,
-      },
+  // Calculate premium based on form data
+  const calculatePremium = () => {
+    if (!watchPolicyType || !watchSumAssured || !watchDateOfBirth) return null;
+    
+    const age = calculatedAge;
+    
+    // More realistic premium calculation based on age, policy type, and sum assured
+    const baseRates = {
+      term: 0.008,      // 0.8% for term life
+      whole: 0.015,     // 1.5% for whole life
+      endowment: 0.02,  // 2.0% for endowment
+      investment: 0.025, // 2.5% for investment-linked
     };
-
-    if (paymentMethod === 'online') {
-      await initializePaystackPayment(data, policyDetails);
-      return;
-    }
-
-    onSubmit(data, policyDetails, selectedSupportingFiles, passportPhoto, policyId);
+    
+    // Age factor - premium increases with age
+    let ageFactor;
+    if (age < 25) ageFactor = 0.8;
+    else if (age < 35) ageFactor = 1.0;
+    else if (age < 45) ageFactor = 1.3;
+    else if (age < 55) ageFactor = 1.7;
+    else ageFactor = 2.2;
+    
+    const sumAssured = parseFloat(watchSumAssured) || 0;
+    
+    // Calculate annual premium: base rate × sum assured × age factor
+    const annualPremium = sumAssured * baseRates[watchPolicyType] * ageFactor;
+    
+    // Calculate different payment frequencies
+    const monthlyPremium = annualPremium / 12;
+    const quarterlyPremium = annualPremium / 4;
+    const semiAnnualPremium = annualPremium / 2;
+    
+    return {
+      annual: parseFloat(annualPremium.toFixed(2)),
+      semiAnnual: parseFloat(semiAnnualPremium.toFixed(2)),
+      quarterly: parseFloat(quarterlyPremium.toFixed(2)),
+      monthly: parseFloat(monthlyPremium.toFixed(2)),
+      baseRate: baseRates[watchPolicyType],
+      ageFactor: ageFactor,
+      sumAssured: sumAssured
+    };
   };
 
-  // Initialize Paystack payment
-  const initializePaystackPayment = async (formData, policyDetails) => {
-    try {
-      setPaymentProcessing(true);
-      const amount = parseFloat(formData.premiumPayable) * 100;
-      const metadata = {
-        custom_fields: [
-          { display_name: 'Proposal Data', variable_name: 'proposalData', value: JSON.stringify(formData) },
-          { display_name: 'Policy Details', variable_name: 'policyDetails', value: JSON.stringify(policyDetails) },
-          { display_name: 'Policy Type', variable_name: 'policyType', value: 'life_assurance' },
-          { display_name: 'Assurance Types', variable_name: 'assuranceTypes', value: selectedAssuranceTypes.join(', ') },
-          { display_name: 'Sum Assured', variable_name: 'sumAssured', value: formData.sumAssured || '' },
-          { display_name: 'Premium', variable_name: 'premium', value: formData.premiumPayable || '' },
-          { display_name: 'Product ID', variable_name: 'productId', value: productId || '' },
-          { display_name: 'Cover ID', variable_name: 'coverId', value: coverId || '' },
-        ],
-      };
+  // Handle document uploads
+  const handleDocumentUpload = (e, type) => {
+    const files = Array.from(e.target.files);
+    
+    if (type === 'passport') {
+      if (files.length > 0) {
+        setPassportPhoto(files[0]);
+      }
+    } else if (type === 'supporting') {
+      setSupportingDocuments([...supportingDocuments, ...files]);
+    }
+  };
 
-      const pathParts = typeof window !== 'undefined' ? window.location.pathname.split('/').filter((part) => part !== '') : [];
-      const modulePath =
-        pathParts[0] === 'dashboard' && pathParts.length > 1
-          ? `/${pathParts[0]}/${pathParts[1]}`
-          : pathParts[0] === 'dashboard'
-          ? `/${pathParts[0]}`
-          : '';
+  // Remove supporting document
+  const removeSupportingDocument = (index) => {
+    setSupportingDocuments(supportingDocuments.filter((_, i) => i !== index));
+  };
 
-      const response = await axios.post(
-        '/api/paystack/initialize',
-        {
-          email: formData.email,
-          amount,
-          callback_url: `${window.location.origin}${modulePath}/callback-life`,
-          metadata,
-        },
-        {
-          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
-        }
-      );
-
-      if (response.data.success) {
-        window.location.href = response.data.data.authorization_url;
+  // Show quotation modal
+  const showQuotation = async () => {
+    // Validate form before showing quotation
+    const isValid = await trigger([
+      'fullName', 'email', 'dateOfBirth', 'phoneNumber', 
+      'gender', 'address', 'occupation', 'policyType', 
+      'sumAssured', 'beneficiaryName', 'beneficiaryRelationship'
+    ]);
+    
+    if (isValid) {
+      const calculatedPremium = calculatePremium();
+      if (calculatedPremium) {
+        setPremiumBreakdown(calculatedPremium);
+        setPremium(calculatedPremium.annual); // Default to annual
+        setShowQuotationModal(true);
       } else {
-        throw new Error('Failed to initialize payment');
+        alert('Failed to calculate premium. Please check your inputs.');
+      }
+    } else {
+      alert('Please fill all required fields correctly before generating quotation.');
+    }
+  };
+
+  // Handle payment frequency change
+  const handlePaymentFrequencyChange = (frequency) => {
+    setPaymentFrequency(frequency);
+    if (premiumBreakdown) {
+      setPremium(premiumBreakdown[frequency]);
+    }
+  };
+
+
+
+  // Handle quotation acceptance and form submission
+  // Handle quotation acceptance and form submission
+const handleAcceptAndSubmit = async () => {
+    if (!quotationAccepted || !digitalConsent) {
+      alert('Please accept the quotation and provide digital consent before submitting.');
+      return;
+    }
+    
+    // Get form data
+    const formData = watch();
+    
+    setLoading(true);
+    try {
+      // Ensure we have CSRF token for Sanctum
+    
+  
+      // Prepare proposal data for Laravel backend - Convert to JSON strings
+      const proposalData = JSON.stringify({
+        fullName: formData.fullName,
+        email: formData.email,
+        dateOfBirth: formData.dateOfBirth,
+        phoneNumber: formData.phoneNumber,
+        gender: formData.gender,
+        address: formData.address,
+        occupation: formData.occupation,
+        nextOfKin: formData.nextOfKin,
+        nin: formData.nin,
+        bvn: formData.bvn,
+        policyType: formData.policyType,
+        sumAssured: formData.sumAssured,
+        beneficiaryName: formData.beneficiaryName,
+        beneficiaryRelationship: formData.beneficiaryRelationship,
+        premium: premium,
+        paymentFrequency: paymentFrequency,
+        age: calculatedAge,
+        quotationAccepted: quotationAccepted,
+        digitalConsent: digitalConsent,
+        acceptanceDate: new Date().toISOString()
+      });
+  
+      const policyDetails = JSON.stringify({
+        assurance_details: {
+          type: formData.policyType,
+          sum_assured: formData.sumAssured,
+          premium_payable: premium,
+          payment_frequency: paymentFrequency,
+          commencement_date: new Date().toISOString().split('T')[0],
+          duration: formData.policyType === 'term' ? 10 : formData.policyType === 'whole' ? 50 : 5,
+          age: calculatedAge
+        },
+        beneficiary_info: {
+          name: formData.beneficiaryName,
+          relationship: formData.beneficiaryRelationship
+        },
+        quotation: {
+          accepted: quotationAccepted,
+          acceptance_date: new Date().toISOString(),
+          digital_consent: digitalConsent
+        },
+        premium_breakdown: premiumBreakdown
+      });
+  
+      // Submit to Laravel backend with Sanctum authentication
+      const response = await axios.post(`${API_BASE_URL}/life-assurance-proposals`, {
+        proposal_data: proposalData, // Now a JSON string
+        policy_details: policyDetails, // Now a JSON string
+        payment_method: 'offline',
+        product_id: productId,
+        cover_id: coverId
+      }, {
+        
+      headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+      });
+  
+      if (response.data.success) {
+        // If there are files to upload, do it after creating the proposal
+        if (passportPhoto || supportingDocuments.length > 0) {
+          const formData = new FormData();
+          if (passportPhoto) {
+            formData.append('passport_photo', passportPhoto);
+          }
+          
+          supportingDocuments.forEach((doc, index) => {
+            formData.append(`supporting_documents[${index}]`, doc);
+          });
+          
+          formData.append('proposal_id', response.data.data.proposal_id);
+          
+          await axios.post(`${API_BASE_URL}/life-assurance/upload-files`, formData, {
+           
+           headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+          });
+        }
+        
+        alert('Proposal submitted successfully!');
+        setShowQuotationModal(false);
+        router.push('/dashboard/agents/policies/managepolicy');
       }
     } catch (error) {
-      console.error('Error initializing Paystack:', error.response?.data || error.message);
-      alert('Failed to initialize payment. Please try again.');
+      console.error('Error submitting proposal:', error);
+      if (error.response?.status === 401) {
+        alert('Authentication failed. Please login again.');
+        router.push('/login');
+      } else if (error.response?.status === 419) {
+        // CSRF token mismatch - try to get a new one and resubmit
+        alert('Session expired. Please try again.');
+        window.location.reload();
+      } else {
+        alert('Failed to submit proposal. Please try again.');
+      }
     } finally {
-      setPaymentProcessing(false);
+      setLoading(false);
     }
   };
+
+
 
   return (
     <DashboardAgent>
-      <form onSubmit={handleSubmit(handleFormSubmit)} className="life-assurance-form container-fluid">
-        {/* Header Section */}
-        <div className="card mb-4 shadow-sm">
-          <div className="card-header bg-primary text-white py-3">
-            <h5 className="mb-0">LIFE ASSURANCE PROPOSAL FORM</h5>
-            <small className="opacity-75">PART A (TO BE COMPLETED FULLY AND IN BLOCK LETTERS)</small>
-          </div>
-          <div className="card-body">
-            <div className="row mb-3">
-              <div className="col-md-4">
-                <label htmlFor="appNo" className="form-label fw-bold">APP NO:</label>
-                <input
-                  type="text"
-                  id="appNo"
-                  className="form-control form-control-sm"
-                  {...register('appNo')}
-                  defaultValue="12/2008 | 12685"
-                  readOnly
-                  aria-describedby="appNoHelp"
-                />
-                <small id="appNoHelp" className="form-text text-muted">Auto-generated application number</small>
+      <div className="container-fluid py-4">
+        <div className="row">
+          <div className="col-12">
+            <div className="card shadow-sm mb-4">
+              <div className="card-header bg-primary text-white">
+                <h5 className="mb-0">Life Assurance Proposal</h5>
+                <small className="opacity-75">PART A (TO BE COMPLETED FULLY AND IN BLOCK LETTERS)</small>
               </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Personal Information */}
-        <div className="card mb-4 shadow-sm">
-          <div className="card-header bg-light py-2">
-            <h6 className="mb-0">Personal Information</h6>
-          </div>
-          <div className="card-body">
-            <div className="row g-3">
-              <div className="col-md-8">
-                <label htmlFor="fullNames" className="form-label">1. FULL NAMES (SURNAME FIRST)</label>
-                <input
-                  type="text"
-                  id="fullNames"
-                  className={`form-control form-control-sm ${formErrors.fullNames || hookFormErrors.fullNames ? 'is-invalid' : ''}`}
-                  {...register('fullNames')}
-                  aria-describedby="fullNamesError"
-                />
-                {(formErrors.fullNames || hookFormErrors.fullNames) && (
-                  <div id="fullNamesError" className="invalid-feedback">{formErrors.fullNames || hookFormErrors.fullNames?.message}</div>
-                )}
-              </div>
-              <div className="col-md-4">
-                <label htmlFor="title" className="form-label">State Title</label>
-                <select
-                  id="title"
-                  className={`form-select form-select-sm ${formErrors.title || hookFormErrors.title ? 'is-invalid' : ''}`}
-                  {...register('title')}
-                  aria-describedby="titleError"
-                >
-                  <option value="">Select Title</option>
-                  <option value="Mr">Mr</option>
-                  <option value="Mrs">Mrs</option>
-                  <option value="Miss">Miss</option>
-                  <option value="Dr">Dr</option>
-                  <option value="Prof">Prof</option>
-                </select>
-                {(formErrors.title || hookFormErrors.title) && (
-                  <div id="titleError" className="invalid-feedback">{formErrors.title || hookFormErrors.title?.message}</div>
-                )}
-              </div>
-              <div className="col-md-6">
-                <label htmlFor="placeOfBirth" className="form-label">2. PLACE OF BIRTH</label>
-                <input
-                  type="text"
-                  id="placeOfBirth"
-                  className={`form-control form-control-sm ${formErrors.placeOfBirth || hookFormErrors.placeOfBirth ? 'is-invalid' : ''}`}
-                  {...register('placeOfBirth')}
-                  aria-describedby="placeOfBirthError"
-                />
-                {(formErrors.placeOfBirth || hookFormErrors.placeOfBirth) && (
-                  <div id="placeOfBirthError" className="invalid-feedback">{formErrors.placeOfBirth || hookFormErrors.placeOfBirth?.message}</div>
-                )}
-              </div>
-              <div className="col-md-6">
-                <label htmlFor="dateOfBirth" className="form-label">DATE OF BIRTH</label>
-                <input
-                  type="date"
-                  id="dateOfBirth"
-                  className={`form-control form-control-sm ${formErrors.dateOfBirth || hookFormErrors.dateOfBirth ? 'is-invalid' : ''}`}
-                  {...register('dateOfBirth')}
-                  aria-describedby="dateOfBirthError"
-                />
-                {(formErrors.dateOfBirth || hookFormErrors.dateOfBirth) && (
-                  <div id="dateOfBirthError" className="invalid-feedback">{formErrors.dateOfBirth || hookFormErrors.dateOfBirth?.message}</div>
-                )}
-              </div>
-              <div className="col-md-3">
-                <label htmlFor="ageNextBirthday" className="form-label">3. AGE NEXT BIRTHDAY</label>
-                <input
-                  type="number"
-                  id="ageNextBirthday"
-                  className={`form-control form-control-sm ${formErrors.ageNextBirthday || hookFormErrors.ageNextBirthday ? 'is-invalid' : ''}`}
-                  {...register('ageNextBirthday')}
-                  aria-describedby="ageNextBirthdayError"
-                />
-                {(formErrors.ageNextBirthday || hookFormErrors.ageNextBirthday) && (
-                  <div id="ageNextBirthdayError" className="invalid-feedback">{formErrors.ageNextBirthday || hookFormErrors.ageNextBirthday?.message}</div>
-                )}
-              </div>
-              <div className="col-md-3">
-                <label htmlFor="sex" className="form-label">4. SEX</label>
-                <select
-                  id="sex"
-                  className={`form-select form-select-sm ${formErrors.sex || hookFormErrors.sex ? 'is-invalid' : ''}`}
-                  {...register('sex')}
-                  aria-describedby="sexError"
-                >
-                  <option value="">Select Sex</option>
-                  <option value="Male">Male</option>
-                  <option value="Female">Female</option>
-                </select>
-                {(formErrors.sex || hookFormErrors.sex) && (
-                  <div id="sexError" className="invalid-feedback">{formErrors.sex || hookFormErrors.sex?.message}</div>
-                )}
-              </div>
-              <div className="col-md-6">
-                <label htmlFor="maritalStatus" className="form-label">5. MARITAL STATUS</label>
-                <select
-                  id="maritalStatus"
-                  className={`form-select form-select-sm ${formErrors.maritalStatus || hookFormErrors.maritalStatus ? 'is-invalid' : ''}`}
-                  {...register('maritalStatus')}
-                  aria-describedby="maritalStatusError"
-                >
-                  <option value="">Select Status</option>
-                  <option value="Single">Single</option>
-                  <option value="Married">Married</option>
-                  <option value="Divorced">Divorced</option>
-                  <option value="Widowed">Widowed</option>
-                </select>
-                {(formErrors.maritalStatus || hookFormErrors.maritalStatus) && (
-                  <div id="maritalStatusError" className="invalid-feedback">{formErrors.maritalStatus || hookFormErrors.maritalStatus?.message}</div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Contact Information */}
-        <div className="card mb-4 shadow-sm">
-          <div className="card-header bg-light py-2">
-            <h6 className="mb-0">Contact Information</h6>
-          </div>
-          <div className="card-body">
-            <div className="row g-3">
-              <div className="col-12">
-                <label htmlFor="postalAddress" className="form-label">6. POSTAL ADDRESS</label>
-                <input
-                  type="text"
-                  id="postalAddress"
-                  className={`form-control form-control-sm ${formErrors.postalAddress || hookFormErrors.postalAddress ? 'is-invalid' : ''}`}
-                  {...register('postalAddress')}
-                  aria-describedby="postalAddressError"
-                />
-                {(formErrors.postalAddress || hookFormErrors.postalAddress) && (
-                  <div id="postalAddressError" className="invalid-feedback">{formErrors.postalAddress || hookFormErrors.postalAddress?.message}</div>
-                )}
-              </div>
-              <div className="col-12">
-                <label htmlFor="residentialAddress" className="form-label">7. RESIDENTIAL ADDRESS</label>
-                <input
-                  type="text"
-                  id="residentialAddress"
-                  className={`form-control form-control-sm ${formErrors.residentialAddress || hookFormErrors.residentialAddress ? 'is-invalid' : ''}`}
-                  {...register('residentialAddress')}
-                  aria-describedby="residentialAddressError"
-                />
-                {(formErrors.residentialAddress || hookFormErrors.residentialAddress) && (
-                  <div id="residentialAddressError" className="invalid-feedback">{formErrors.residentialAddress || hookFormErrors.residentialAddress?.message}</div>
-                )}
-              </div>
-              <div className="col-md-4">
-                <label htmlFor="telephoneNo" className="form-label">8. TEL. NO</label>
-                <input
-                  type="tel"
-                  id="telephoneNo"
-                  className={`form-control form-control-sm ${formErrors.telephoneNo || hookFormErrors.telephoneNo ? 'is-invalid' : ''}`}
-                  {...register('telephoneNo')}
-                  aria-describedby="telephoneNoError"
-                />
-                {(formErrors.telephoneNo || hookFormErrors.telephoneNo) && (
-                  <div id="telephoneNoError" className="invalid-feedback">{formErrors.telephoneNo || hookFormErrors.telephoneNo?.message}</div>
-                )}
-              </div>
-              <div className="col-md-4">
-                <label htmlFor="gsm" className="form-label">GSM</label>
-                <input
-                  type="tel"
-                  id="gsm"
-                  className="form-control form-control-sm"
-                  {...register('gsm')}
-                  aria-describedby="gsmHelp"
-                />
-                <small id="gsmHelp" className="form-text text-muted">Optional mobile number</small>
-              </div>
-              <div className="col-md-4">
-                <label htmlFor="email" className="form-label">E-MAIL</label>
-                <input
-                  type="email"
-                  id="email"
-                  className={`form-control form-control-sm ${formErrors.email || hookFormErrors.email ? 'is-invalid' : ''}`}
-                  {...register('email')}
-                  aria-describedby="emailError"
-                />
-                {(formErrors.email || hookFormErrors.email) && (
-                  <div id="emailError" className="invalid-feedback">{formErrors.email || hookFormErrors.email?.message}</div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Occupation Information */}
-        <div className="card mb-4 shadow-sm">
-          <div className="card-header bg-light py-2">
-            <h6 className="mb-0">Occupation Information</h6>
-          </div>
-          <div className="card-body">
-            <div className="row g-3">
-              <div className="col-12">
-                <label htmlFor="occupation" className="form-label">9. EXACT OCCUPATION</label>
-                <input
-                  type="text"
-                  id="occupation"
-                  className={`form-control form-control-sm ${formErrors.occupation || hookFormErrors.occupation ? 'is-invalid' : ''}`}
-                  {...register('occupation')}
-                  aria-describedby="occupationError"
-                />
-                {(formErrors.occupation || hookFormErrors.occupation) && (
-                  <div id="occupationError" className="invalid-feedback">{formErrors.occupation || hookFormErrors.occupation?.message}</div>
-                )}
-              </div>
-              <div className="col-12">
-                <label htmlFor="employerAddress" className="form-label">10. ADDRESS OF YOUR EMPLOYER</label>
-                <textarea
-                  id="employerAddress"
-                  className={`form-control form-control-sm ${formErrors.employerAddress || hookFormErrors.employerAddress ? 'is-invalid' : ''}`}
-                  rows="2"
-                  {...register('employerAddress')}
-                  placeholder="If self-employed, describe business activities"
-                  aria-describedby="employerAddressError"
-                ></textarea>
-                {(formErrors.employerAddress || hookFormErrors.employerAddress) && (
-                  <div id="employerAddressError" className="invalid-feedback">{formErrors.employerAddress || hookFormErrors.employerAddress?.message}</div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Assurance Details */}
-        <div className="card mb-4 shadow-sm">
-          <div className="card-header bg-light py-2">
-            <h6 className="mb-0">Assurance Details</h6>
-          </div>
-          <div className="card-body">
-            <div className="row g-3">
-              <div className="col-12">
-                <label className="form-label">11. TYPE OF ASSURANCE</label>
-                <div className={`border rounded p-3 ${formErrors.typeOfAssurance ? 'border-danger' : 'border-light'}`}>
-                  <div className="row">
-                    {assuranceTypes.map((type) => (
-                      <div key={type.id} className="col-md-6 mb-2">
-                        <div className="form-check">
+              <div className="card-body">
+                <h6 className="text-primary mb-3">Customer Information & Policy Details</h6>
+                
+                <form onSubmit={(e) => e.preventDefault()}>
+                  <div className="card mb-4">
+                    <div className="card-header bg-light">
+                      <h6 className="mb-0">Personal Information</h6>
+                    </div>
+                    <div className="card-body">
+                      <div className="row g-3">
+                        <div className="col-md-6">
+                          <label htmlFor="fullName" className="form-label">1. FULL NAMES (SURNAME FIRST) *</label>
                           <input
-                            className="form-check-input"
-                            type="checkbox"
-                            id={`assuranceType-${type.id}`}
-                            value={type.name}
-                            onChange={handleAssuranceTypeChange}
-                            aria-describedby="typeOfAssuranceError"
+                            type="text"
+                            id="fullName"
+                            className={`form-control ${errors.fullName ? 'is-invalid' : ''}`}
+                            {...register('fullName', { required: 'Full names are required' })}
                           />
-                          <label className="form-check-label" htmlFor={`assuranceType-${type.id}`}>
-                            {type.name}
-                          </label>
+                          {errors.fullName && (
+                            <div className="invalid-feedback">{errors.fullName.message}</div>
+                          )}
+                        </div>
+                        <div className="col-md-6">
+                          <label htmlFor="email" className="form-label">Email Address *</label>
+                          <input
+                            type="email"
+                            id="email"
+                            className={`form-control ${errors.email ? 'is-invalid' : ''}`}
+                            {...register('email', { 
+                              required: 'Email is required',
+                              pattern: {
+                                value: /^\S+@\S+$/i,
+                                message: 'Invalid email address'
+                              }
+                            })}
+                          />
+                          {errors.email && (
+                            <div className="invalid-feedback">{errors.email.message}</div>
+                          )}
+                        </div>
+                        <div className="col-md-4">
+                          <label htmlFor="dateOfBirth" className="form-label">2. DATE OF BIRTH *</label>
+                          <input
+                            type="date"
+                            id="dateOfBirth"
+                            className={`form-control ${errors.dateOfBirth ? 'is-invalid' : ''}`}
+                            {...register('dateOfBirth', { required: 'Date of birth is required' })}
+                          />
+                          {errors.dateOfBirth && (
+                            <div className="invalid-feedback">{errors.dateOfBirth.message}</div>
+                          )}
+                        </div>
+                        <div className="col-md-4">
+                          <label htmlFor="phoneNumber" className="form-label">3. PHONE NUMBER *</label>
+                          <input
+                            type="tel"
+                            id="phoneNumber"
+                            className={`form-control ${errors.phoneNumber ? 'is-invalid' : ''}`}
+                            {...register('phoneNumber', { required: 'Phone number is required' })}
+                          />
+                          {errors.phoneNumber && (
+                            <div className="invalid-feedback">{errors.phoneNumber.message}</div>
+                          )}
+                        </div>
+                        <div className="col-md-4">
+                          <label htmlFor="gender" className="form-label">4. GENDER *</label>
+                          <select
+                            id="gender"
+                            className={`form-select ${errors.gender ? 'is-invalid' : ''}`}
+                            {...register('gender', { required: 'Gender is required' })}
+                          >
+                            <option value="">Select Gender</option>
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                          </select>
+                          {errors.gender && (
+                            <div className="invalid-feedback">{errors.gender.message}</div>
+                          )}
+                        </div>
+                        <div className="col-md-6">
+                          <label htmlFor="nin" className="form-label">National Identity Number (NIN)</label>
+                          <input
+                            type="text"
+                            id="nin"
+                            className="form-control"
+                            {...register('nin')}
+                          />
+                        </div>
+                        <div className="col-md-6">
+                          <label htmlFor="bvn" className="form-label">Bank Verification Number (BVN)</label>
+                          <input
+                            type="text"
+                            id="bvn"
+                            className="form-control"
+                            {...register('bvn')}
+                          />
+                        </div>
+                        <div className="col-12">
+                          <label htmlFor="address" className="form-label">5. ADDRESS *</label>
+                          <textarea
+                            id="address"
+                            className={`form-control ${errors.address ? 'is-invalid' : ''}`}
+                            rows="3"
+                            {...register('address', { required: 'Address is required' })}
+                          ></textarea>
+                          {errors.address && (
+                            <div className="invalid-feedback">{errors.address.message}</div>
+                          )}
+                        </div>
+                        <div className="col-md-6">
+                          <label htmlFor="occupation" className="form-label">6. OCCUPATION *</label>
+                          <input
+                            type="text"
+                            id="occupation"
+                            className={`form-control ${errors.occupation ? 'is-invalid' : ''}`}
+                            {...register('occupation', { required: 'Occupation is required' })}
+                          />
+                          {errors.occupation && (
+                            <div className="invalid-feedback">{errors.occupation.message}</div>
+                          )}
+                        </div>
+                        <div className="col-md-6">
+                          <label htmlFor="nextOfKin" className="form-label">Next of Kin</label>
+                          <input
+                            type="text"
+                            id="nextOfKin"
+                            className="form-control"
+                            {...register('nextOfKin')}
+                          />
                         </div>
                       </div>
-                    ))}
+                    </div>
+                  </div>
+
+                  <div className="card mb-4">
+                    <div className="card-header bg-light">
+                      <h6 className="mb-0">Policy Details</h6>
+                    </div>
+                    <div className="card-body">
+                      <div className="row g-3">
+                        <div className="col-md-6">
+                          <label htmlFor="policyType" className="form-label">7. POLICY TYPE *</label>
+                          <select
+                            id="policyType"
+                            className={`form-select ${errors.policyType ? 'is-invalid' : ''}`}
+                            {...register('policyType', { required: 'Policy type is required' })}
+                          >
+                            <option value="">Select Policy Type</option>
+                            <option value="term">Term Life Insurance</option>
+                            <option value="whole">Whole Life Insurance</option>
+                            <option value="endowment">Endowment Policy</option>
+                            <option value="investment">Investment-Linked Policy</option>
+                          </select>
+                          {errors.policyType && (
+                            <div className="invalid-feedback">{errors.policyType.message}</div>
+                          )}
+                        </div>
+                        <div className="col-md-6">
+                          <label htmlFor="sumAssured" className="form-label">8. SUM ASSURED (₦) *</label>
+                          <input
+                            type="number"
+                            id="sumAssured"
+                            className={`form-control ${errors.sumAssured ? 'is-invalid' : ''}`}
+                            {...register('sumAssured', { 
+                              required: 'Sum assured is required',
+                              min: {
+                                value: 1,
+                                message: 'Sum assured must be greater than 0'
+                              }
+                            })}
+                          />
+                          {errors.sumAssured && (
+                            <div className="invalid-feedback">{errors.sumAssured.message}</div>
+                          )}
+                        </div>
+                        <div className="col-md-6">
+                          <label htmlFor="beneficiaryName" className="form-label">9. BENEFICIARY NAME *</label>
+                          <input
+                            type="text"
+                            id="beneficiaryName"
+                            className={`form-control ${errors.beneficiaryName ? 'is-invalid' : ''}`}
+                            {...register('beneficiaryName', { required: 'Beneficiary name is required' })}
+                          />
+                          {errors.beneficiaryName && (
+                            <div className="invalid-feedback">{errors.beneficiaryName.message}</div>
+                          )}
+                        </div>
+                        <div className="col-md-6">
+                          <label htmlFor="beneficiaryRelationship" className="form-label">10. BENEFICIARY RELATIONSHIP *</label>
+                          <input
+                            type="text"
+                            id="beneficiaryRelationship"
+                            className={`form-control ${errors.beneficiaryRelationship ? 'is-invalid' : ''}`}
+                            {...register('beneficiaryRelationship', { required: 'Beneficiary relationship is required' })}
+                            placeholder="e.g., Spouse, Child, Parent"
+                          />
+                          {errors.beneficiaryRelationship && (
+                            <div className="invalid-feedback">{errors.beneficiaryRelationship.message}</div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="card mb-4">
+                    <div className="card-header bg-light">
+                      <h6 className="mb-0">Document Upload</h6>
+                    </div>
+                    <div className="card-body">
+                      <div className="row g-3">
+                        <div className="col-md-6">
+                          <label htmlFor="passportPhoto" className="form-label">Passport Photograph</label>
+                          <input
+                            type="file"
+                            id="passportPhoto"
+                            className="form-control"
+                            accept="image/*"
+                            onChange={(e) => handleDocumentUpload(e, 'passport')}
+                          />
+                          {passportPhoto && (
+                            <div className="mt-2">
+                              <span className="badge bg-success">
+                                {passportPhoto.name || 'Passport photo selected'}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                        <div className="col-md-6">
+                          <label htmlFor="supportingDocuments" className="form-label">Supporting Documents</label>
+                          <input
+                            type="file"
+                            id="supportingDocuments"
+                            className="form-control"
+                            multiple
+                            onChange={(e) => handleDocumentUpload(e, 'supporting')}
+                          />
+                          {supportingDocuments.length > 0 && (
+                            <div className="mt-2">
+                              {supportingDocuments.map((doc, index) => (
+                                <span key={index} className="badge bg-primary me-2 mb-2">
+                                  {doc.name}
+                                  <button
+                                    type="button"
+                                    className="btn-close btn-close-white ms-1"
+                                    aria-label="Remove"
+                                    onClick={() => removeSupportingDocument(index)}
+                                  ></button>
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="d-grid">
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-lg"
+                      onClick={showQuotation}
+                    >
+                      Generate Quotation
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Quotation Modal */}
+      {showQuotationModal && premiumBreakdown && (
+        <div className="modal fade show d-block" tabIndex="-1" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
+          <div className="modal-dialog modal-lg modal-dialog-centered">
+            <div className="modal-content">
+              <div className="modal-header bg-primary text-white">
+                <h5 className="modal-title">Life Assurance Quotation</h5>
+                <button 
+                  type="button" 
+                  className="btn-close btn-close-white" 
+                  onClick={() => setShowQuotationModal(false)}
+                ></button>
+              </div>
+              <div className="modal-body">
+                <div className="row">
+                  <div className="col-md-6">
+                    <div className="card mb-3">
+                      <div className="card-header bg-light">
+                        <h6 className="mb-0">Personal Information</h6>
+                      </div>
+                      <div className="card-body">
+                        <p><strong>Name:</strong> {watch('fullName')}</p>
+                        <p><strong>Date of Birth:</strong> {watch('dateOfBirth')}</p>
+                        <p><strong>Age:</strong> {calculatedAge} years</p>
+                        <p><strong>Phone:</strong> {watch('phoneNumber')}</p>
+                        <p><strong>Email:</strong> {watch('email')}</p>
+                        <p><strong>Occupation:</strong> {watch('occupation')}</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="col-md-6">
+                    <div className="card mb-3">
+                      <div className="card-header bg-light">
+                        <h6 className="mb-0">Policy Details</h6>
+                      </div>
+                      <div className="card-body">
+                        <p><strong>Policy Type:</strong> {watch('policyType')}</p>
+                        <p><strong>Sum Assured:</strong> {formatCurrency(premiumBreakdown.sumAssured)}</p>
+                        <p><strong>Beneficiary:</strong> {watch('beneficiaryName')}</p>
+                        <p><strong>Relationship:</strong> {watch('beneficiaryRelationship')}</p>
+                      </div>
+                    </div>
                   </div>
                 </div>
-                {formErrors.typeOfAssurance && (
-                  <div id="typeOfAssuranceError" className="text-danger small">{formErrors.typeOfAssurance}</div>
-                )}
-                <input type="hidden" {...register('typeOfAssurance')} />
+
+                <div className="card mb-3">
+                  <div className="card-header bg-info text-white">
+                    <h6 className="mb-0">Premium Calculation Breakdown</h6>
+                  </div>
+                  <div className="card-body">
+                    <div className="row">
+                      <div className="col-md-6">
+                        <p><strong>Base Rate:</strong> {(premiumBreakdown.baseRate * 100).toFixed(2)}%</p>
+                        <p><strong>Age Factor:</strong> {premiumBreakdown.ageFactor}x</p>
+                        <p><strong>Calculation:</strong> {formatCurrency(premiumBreakdown.sumAssured)} × {(premiumBreakdown.baseRate * 100).toFixed(2)}% × {premiumBreakdown.ageFactor}x</p>
+                        <p><strong>Annual Premium:</strong> {formatCurrency(premiumBreakdown.annual)}</p>
+                      </div>
+                      <div className="col-md-6">
+                        <div className="form-group">
+                          <label htmlFor="paymentFrequency" className="form-label"><strong>Payment Frequency:</strong></label>
+                          <select
+                            id="paymentFrequency"
+                            className="form-select"
+                            value={paymentFrequency}
+                            onChange={(e) => handlePaymentFrequencyChange(e.target.value)}
+                          >
+                            <option value="annually">Annually - {formatCurrency(premiumBreakdown.annual)}</option>
+                            <option value="semiAnnual">Semi-Annually - {formatCurrency(premiumBreakdown.semiAnnual)}</option>
+                            <option value="quarterly">Quarterly - {formatCurrency(premiumBreakdown.quarterly)}</option>
+                            <option value="monthly">Monthly - {formatCurrency(premiumBreakdown.monthly)}</option>
+                          </select>
+                        </div>
+                        <div className="mt-3 p-2 bg-light rounded">
+                          <h6 className="text-center mb-0">
+                            Selected Premium: <span className="text-primary">{formatCurrency(premium)}</span>
+                            <small className="d-block text-muted">
+                              {paymentFrequency === 'annually' ? 'per year' : 
+                               paymentFrequency === 'semiAnnual' ? 'every 6 months' : 
+                               paymentFrequency === 'quarterly' ? 'every 3 months' : 'per month'}
+                            </small>
+                          </h6>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="card mb-3">
+                  <div className="card-header bg-warning">
+                    <h6 className="mb-0">Quotation Acceptance</h6>
+                  </div>
+                  <div className="card-body">
+                    <div className="form-check mb-3">
+                      <input
+                        className="form-check-input"
+                        type="checkbox"
+                        id="quotationAccepted"
+                        checked={quotationAccepted}
+                        onChange={(e) => setQuotationAccepted(e.target.checked)}
+                      />
+                      <label className="form-check-label" htmlFor="quotationAccepted">
+                        I accept this quotation and agree to pay {formatCurrency(premium)} {paymentFrequency === 'annually' ? 'annually' : 
+                        paymentFrequency === 'semiAnnual' ? 'semi-annually' : 
+                        paymentFrequency === 'quarterly' ? 'quarterly' : 'monthly'}
+                      </label>
+                    </div>
+                    
+                    <div className="form-check">
+                      <input
+                        className="form-check-input"
+                        type="checkbox"
+                        id="digitalConsent"
+                        checked={digitalConsent}
+                        onChange={(e) => setDigitalConsent(e.target.checked)}
+                      />
+                      <label className="form-check-label" htmlFor="digitalConsent">
+                        I provide digital consent for this proposal and confirm that all information provided is accurate to the best of my knowledge.
+                        I understand that any false or misleading information may invalidate my policy.
+                      </label>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <div className="col-md-6">
-                <label htmlFor="sumAssured" className="form-label">12. SUM ASSURED (₦)</label>
-                <input
-                  type="number"
-                  id="sumAssured"
-                  className={`form-control form-control-sm ${formErrors.sumAssured || hookFormErrors.sumAssured ? 'is-invalid' : ''}`}
-                  {...register('sumAssured')}
-                  aria-describedby="sumAssuredError"
-                />
-                {(formErrors.sumAssured || hookFormErrors.sumAssured) && (
-                  <div id="sumAssuredError" className="invalid-feedback">{formErrors.sumAssured || hookFormErrors.sumAssured?.message}</div>
-                )}
-              </div>
-              <div className="col-md-6">
-                <label htmlFor="additionalBenefit" className="form-label">13. ADDITIONAL BENEFIT</label>
-                <input
-                  type="text"
-                  id="additionalBenefit"
-                  className="form-control form-control-sm"
-                  {...register('additionalBenefit')}
-                  aria-describedby="additionalBenefitHelp"
-                />
-                <small id="additionalBenefitHelp" className="form-text text-muted">Optional additional benefits</small>
-              </div>
-              <div className="col-md-6">
-                <label htmlFor="commencementDate" className="form-label">14. a) COMMENCEMENT DATE</label>
-                <input
-                  type="date"
-                  id="commencementDate"
-                  className={`form-control form-control-sm ${formErrors.commencementDate || hookFormErrors.commencementDate ? 'is-invalid' : ''}`}
-                  {...register('commencementDate')}
-                  aria-describedby="commencementDateError"
-                />
-                {(formErrors.commencementDate || hookFormErrors.commencementDate) && (
-                  <div id="commencementDateError" className="invalid-feedback">{formErrors.commencementDate || hookFormErrors.commencementDate?.message}</div>
-                )}
-              </div>
-              <div className="col-md-6">
-                <label htmlFor="duration" className="form-label">14. b) DURATION (YEARS)</label>
-                <input
-                  type="number"
-                  id="duration"
-                  className={`form-control form-control-sm ${formErrors.duration || hookFormErrors.duration ? 'is-invalid' : ''}`}
-                  {...register('duration')}
-                  aria-describedby="durationError"
-                />
-                {(formErrors.duration || hookFormErrors.duration) && (
-                  <div id="durationError" className="invalid-feedback">{formErrors.duration || hookFormErrors.duration?.message}</div>
-                )}
-              </div>
-              <div className="col-md-6">
-                <label htmlFor="premiumPayable" className="form-label">15. PREMIUM PAYABLE (₦)</label>
-                <input
-                  type="number"
-                  id="premiumPayable"
-                  className={`form-control form-control-sm ${formErrors.premiumPayable || hookFormErrors.premiumPayable ? 'is-invalid' : ''}`}
-                  {...register('premiumPayable')}
-                  aria-describedby="premiumPayableError"
-                />
-                {(formErrors.premiumPayable || hookFormErrors.premiumPayable) && (
-                  <div id="premiumPayableError" className="invalid-feedback">{formErrors.premiumPayable || hookFormErrors.premiumPayable?.message}</div>
-                )}
-              </div>
-              <div className="col-md-6">
-                <label className="form-label">16. MODE OF PAYMENT</label>
-                <select
-                  id="modeOfPayment"
-                  className={`form-select form-select-sm ${formErrors.modeOfPayment || hookFormErrors.modeOfPayment ? 'is-invalid' : ''}`}
-                  {...register('modeOfPayment')}
-                  aria-describedby="modeOfPaymentError"
+              <div className="modal-footer">
+                <button 
+                  type="button" 
+                  className="btn btn-secondary" 
+                  onClick={() => setShowQuotationModal(false)}
                 >
-                  <option value="">Select Mode</option>
-                  <option value="Yearly">Yearly</option>
-                  <option value="Half-Yearly">Half-Yearly</option>
-                  <option value="Quarterly">Quarterly</option>
-                  <option value="Monthly">Monthly</option>
-                </select>
-                {(formErrors.modeOfPayment || hookFormErrors.modeOfPayment) && (
-                  <div id="modeOfPaymentError" className="invalid-feedback">{formErrors.modeOfPayment || hookFormErrors.modeOfPayment?.message}</div>
-                )}
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-success"
+                  onClick={handleAcceptAndSubmit}
+                  disabled={loading || !quotationAccepted || !digitalConsent}
+                >
+                  {loading ? (
+                    <>
+                      <span className="spinner-border spinner-border-sm me-2" />
+                      Submitting...
+                    </>
+                  ) : (
+                    'Accept & Submit Proposal'
+                  )}
+                </button>
               </div>
             </div>
           </div>
         </div>
-
-        {/* Beneficiary Information */}
-        <div className="card mb-4 shadow-sm">
-          <div className="card-header bg-light py-2">
-            <h6 className="mb-0">Beneficiary Information</h6>
-          </div>
-          <div className="card-body">
-            <div className="row g-3">
-              <div className="col-md-4">
-                <label htmlFor="beneficiaryName" className="form-label">FULL NAMES</label>
-                <input
-                  type="text"
-                  id="beneficiaryName"
-                  className={`form-control form-control-sm ${formErrors.beneficiaryName || hookFormErrors.beneficiaryName ? 'is-invalid' : ''}`}
-                  {...register('beneficiaryName')}
-                  aria-describedby="beneficiaryNameError"
-                />
-                {(formErrors.beneficiaryName || hookFormErrors.beneficiaryName) && (
-                  <div id="beneficiaryNameError" className="invalid-feedback">{formErrors.beneficiaryName || hookFormErrors.beneficiaryName?.message}</div>
-                )}
-              </div>
-              <div className="col-md-2">
-                <label htmlFor="beneficiaryAge" className="form-label">AGE</label>
-                <input
-                  type="number"
-                  id="beneficiaryAge"
-                  className={`form-control form-control-sm ${formErrors.beneficiaryAge || hookFormErrors.beneficiaryAge ? 'is-invalid' : ''}`}
-                  {...register('beneficiaryAge')}
-                  aria-describedby="beneficiaryAgeError"
-                />
-                {(formErrors.beneficiaryAge || hookFormErrors.beneficiaryAge) && (
-                  <div id="beneficiaryAgeError" className="invalid-feedback">{formErrors.beneficiaryAge || hookFormErrors.beneficiaryAge?.message}</div>
-                )}
-              </div>
-              <div className="col-md-3">
-                <label htmlFor="beneficiaryRelationship" className="form-label">RELATIONSHIP</label>
-                <input
-                  type="text"
-                  id="beneficiaryRelationship"
-                  className={`form-control form-control-sm ${formErrors.beneficiaryRelationship || hookFormErrors.beneficiaryRelationship ? 'is-invalid' : ''}`}
-                  {...register('beneficiaryRelationship')}
-                  aria-describedby="beneficiaryRelationshipError"
-                />
-                {(formErrors.beneficiaryRelationship || hookFormErrors.beneficiaryRelationship) && (
-                  <div id="beneficiaryRelationshipError" className="invalid-feedback">{formErrors.beneficiaryRelationship || hookFormErrors.beneficiaryRelationship?.message}</div>
-                )}
-              </div>
-              <div className="col-md-3">
-                <label htmlFor="beneficiaryAddress" className="form-label">ADDRESS (CONTACT)</label>
-                <input
-                  type="text"
-                  id="beneficiaryAddress"
-                  className={`form-control form-control-sm ${formErrors.beneficiaryAddress || hookFormErrors.beneficiaryAddress ? 'is-invalid' : ''}`}
-                  {...register('beneficiaryAddress')}
-                  aria-describedby="beneficiaryAddressError"
-                />
-                {(formErrors.beneficiaryAddress || hookFormErrors.beneficiaryAddress) && (
-                  <div id="beneficiaryAddressError" className="invalid-feedback">{formErrors.beneficiaryAddress || hookFormErrors.beneficiaryAddress?.message}</div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Medical Information */}
-        <div className="card mb-4 shadow-sm">
-          <div className="card-header bg-light py-2">
-            <h6 className="mb-0">Medical Information</h6>
-          </div>
-          <div className="card-body">
-            <div className="row g-3">
-              <div className="col-12">
-                <label className="form-label">18. a) DO YOU HAVE OTHER ASSURANCES ON YOUR LIFE?</label>
-                <div className={`mb-2 ${formErrors.hasOtherAssurances ? 'border border-danger rounded p-2' : ''}`}>
-                  <div className="form-check form-check-inline">
-                    <input
-                      className="form-check-input"
-                      type="radio"
-                      id="hasOtherAssurancesYes"
-                      value="yes"
-                      {...register('hasOtherAssurances')}
-                      aria-describedby="hasOtherAssurancesError"
-                    />
-                    <label className="form-check-label" htmlFor="hasOtherAssurancesYes">
-                      Yes
-                    </label>
-                  </div>
-                  <div className="form-check form-check-inline">
-                    <input
-                      className="form-check-input"
-                      type="radio"
-                      id="hasOtherAssurancesNo"
-                      value="no"
-                      {...register('hasOtherAssurances')}
-                      aria-describedby="hasOtherAssurancesError"
-                    />
-                    <label className="form-check-label" htmlFor="hasOtherAssurancesNo">
-                      No
-                    </label>
-                  </div>
-                </div>
-                {formErrors.hasOtherAssurances && (
-                  <div id="hasOtherAssurancesError" className="text-danger small">{formErrors.hasOtherAssurances}</div>
-                )}
-              </div>
-              {hasOtherAssurances === 'yes' && (
-                <div className="col-12">
-                  <label htmlFor="otherAssurancesDetails" className="form-label">Details of other assurances</label>
-                  <textarea
-                    id="otherAssurancesDetails"
-                    className="form-control form-control-sm"
-                    rows="2"
-                    {...register('otherAssurancesDetails')}
-                    aria-describedby="otherAssurancesDetailsHelp"
-                  ></textarea>
-                  <small id="otherAssurancesDetailsHelp" className="form-text text-muted">Provide details of other assurances</small>
-                </div>
-              )}
-              <div className="col-md-6">
-                <label htmlFor="doctorName" className="form-label">19. a) DOCTORS NAME</label>
-                <input
-                  type="text"
-                  id="doctorName"
-                  className={`form-control form-control-sm ${formErrors.doctorName || hookFormErrors.doctorName ? 'is-invalid' : ''}`}
-                  {...register('doctorName')}
-                  aria-describedby="doctorNameError"
-                />
-                {(formErrors.doctorName || hookFormErrors.doctorName) && (
-                  <div id="doctorNameError" className="invalid-feedback">{formErrors.doctorName || hookFormErrors.doctorName?.message}</div>
-                )}
-              </div>
-              <div className="col-md-6">
-                <label htmlFor="doctorAddress" className="form-label">DOCTORS ADDRESS</label>
-                <input
-                  type="text"
-                  id="doctorAddress"
-                  className={`form-control form-control-sm ${formErrors.doctorAddress || hookFormErrors.doctorAddress ? 'is-invalid' : ''}`}
-                  {...register('doctorAddress')}
-                  aria-describedby="doctorAddressError"
-                />
-                {(formErrors.doctorAddress || hookFormErrors.doctorAddress) && (
-                  <div id="doctorAddressError" className="invalid-feedback">{formErrors.doctorAddress || hookFormErrors.doctorAddress?.message}</div>
-                )}
-              </div>
-              <div className="col-12">
-                <label htmlFor="lastMedicalTreatment" className="form-label">20. b) LAST MEDICAL TREATMENT & REASON</label>
-                <textarea
-                  id="lastMedicalTreatment"
-                  className={`form-control form-control-sm ${formErrors.lastMedicalTreatment || hookFormErrors.lastMedicalTreatment ? 'is-invalid' : ''}`}
-                  rows="2"
-                  {...register('lastMedicalTreatment')}
-                  aria-describedby="lastMedicalTreatmentError"
-                ></textarea>
-                {(formErrors.lastMedicalTreatment || hookFormErrors.lastMedicalTreatment) && (
-                  <div id="lastMedicalTreatmentError" className="invalid-feedback">{formErrors.lastMedicalTreatment || hookFormErrors.lastMedicalTreatment?.message}</div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Passport Photograph */}
-        <div className="card mb-4 shadow-sm">
-          <div className="card-header bg-light py-2">
-            <h6 className="mb-0">Passport Photograph</h6>
-          </div>
-          <div className="card-body">
-            <div className="row g-3">
-              <div className="col-12">
-                <label htmlFor="passportPhoto" className="form-label">Please affix recent passport photograph</label>
-                <input
-                  type="file"
-                  id="passportPhoto"
-                  className={`form-control form-control-sm ${passportPhotoError || formErrors.passportPhoto || hookFormErrors.passportPhoto ? 'is-invalid' : ''}`}
-                  onChange={handlePassportPhotoChange}
-                  accept="image/jpeg,image/png"
-                  aria-describedby="passportPhotoError"
-                />
-                {(passportPhotoError || formErrors.passportPhoto || hookFormErrors.passportPhoto) && (
-                  <div id="passportPhotoError" className="invalid-feedback d-block">
-                    {passportPhotoError || formErrors.passportPhoto || hookFormErrors.passportPhoto?.message}
-                  </div>
-                )}
-                {passportPhoto && (
-                  <div className="mt-2">
-                    <span className="badge bg-primary me-2 mb-2">{passportPhoto.name}</span>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Supporting Documents */}
-        <div className="card mb-4 shadow-sm">
-          <div className="card-header bg-light py-2">
-            <h6 className="mb-0">Supporting Documents</h6>
-          </div>
-          <div className="card-body">
-            <div className="row g-3">
-              <div className="col-12">
-                <label htmlFor="supportingFiles" className="form-label">
-                  Upload Supporting Documents (proof of age, medical reports, etc.)
-                  <small className="text-muted d-block">Max 5MB per file. Accepted: JPG, PNG, PDF.</small>
-                </label>
-                <input
-                  type="file"
-                  id="supportingFiles"
-                  className={`form-control form-control-sm ${supportingFileErrors ? 'is-invalid' : ''}`}
-                  onChange={handleSupportingFileChange}
-                  multiple
-                  accept="image/jpeg,image/png,application/pdf"
-                  aria-describedby="supportingFilesError"
-                />
-                {supportingFileErrors && <div id="supportingFilesError" className="invalid-feedback d-block">{supportingFileErrors}</div>}
-                <div className="mt-2">
-                  {selectedSupportingFiles.map((file, index) => (
-                    <span key={index} className="badge bg-primary me-2 mb-2">
-                      {file.name}
-                      <button
-                        type="button"
-                        className="btn-close btn-close-white ms-1"
-                        aria-label="Remove"
-                        onClick={() => handleRemoveSupportingFile(file.name)}
-                      ></button>
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Payment Method */}
-        <div className="card mb-4 shadow-sm">
-          <div className="card-header bg-light py-2">
-            <h6 className="mb-0">Payment Method</h6>
-          </div>
-          <div className="card-body">
-            <div className="row g-3">
-              <div className="col-12">
-                <label className="form-label">Select Payment Method:</label>
-                <div className="form-check">
-                  <input
-                    className="form-check-input"
-                    type="radio"
-                    id="paymentOnline"
-                    value="online"
-                    {...register('paymentMethod')}
-                    aria-describedby="paymentMethodError"
-                  />
-                  <label className="form-check-label" htmlFor="paymentOnline">
-                    Online Payment (Paystack)
-                  </label>
-                </div>
-                <div className="form-check">
-                  <input
-                    className="form-check-input"
-                    type="radio"
-                    id="paymentOffline"
-                    value="offline"
-                    {...register('paymentMethod')}
-                    aria-describedby="paymentMethodError"
-                  />
-                  <label className="form-check-label" htmlFor="paymentOffline">
-                    Offline Payment
-                  </label>
-                </div>
-                {(formErrors.paymentMethod || hookFormErrors.paymentMethod) && (
-                  <div id="paymentMethodError" className="text-danger small">{formErrors.paymentMethod || hookFormErrors.paymentMethod?.message}</div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Declaration */}
-        <div className="card mb-4 shadow-sm">
-          <div className="card-header bg-light py-2">
-            <h6 className="mb-0">Declaration</h6>
-          </div>
-          <div className="card-body">
-            <div className="form-check">
-              <input
-                className={`form-check-input ${formErrors.declarationAgreed || hookFormErrors.declarationAgreed ? 'is-invalid' : ''}`}
-                type="checkbox"
-                id="declarationAgreed"
-                {...register('declarationAgreed')}
-                aria-describedby="declarationAgreedError"
-              />
-              <label className="form-check-label" htmlFor="declarationAgreed">
-                I declare that the information given above is true and complete to the best of my knowledge and belief.
-                I understand that any false or misleading information may invalidate my policy.
-              </label>
-              {(formErrors.declarationAgreed || hookFormErrors.declarationAgreed) && (
-                <div id="declarationAgreedError" className="invalid-feedback d-block">{formErrors.declarationAgreed || hookFormErrors.declarationAgreed?.message}</div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Submit Button */}
-        <div className="d-grid gap-2 mt-4">
-          <button
-            type="submit"
-            className="btn btn-primary btn-lg"
-            disabled={loading || isSubmitting || paymentProcessing}
-            aria-disabled={loading || isSubmitting || paymentProcessing}
-          >
-            {loading ? (
-              <>
-                <span className="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-                Loading...
-              </>
-            ) : paymentProcessing ? (
-              <>
-                <span className="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-                Processing Payment...
-              </>
-            ) : isSubmitting ? (
-              <>
-                <span className="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-                Submitting Proposal...
-              </>
-            ) : (
-              'Submit Life Assurance Proposal'
-            )}
-          </button>
-        </div>
-      </form>
+      )}
     </DashboardAgent>
   );
 };

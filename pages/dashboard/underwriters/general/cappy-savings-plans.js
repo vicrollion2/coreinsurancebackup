@@ -1,0 +1,123 @@
+// pages/products/cappy-savings-plans.js
+import React, { useState, useEffect } from 'react';
+import DashboardLayout from '@components/layoutunderwriter';
+import ProductNavigation from '@components/settings/productnavigation';
+import { API_BASE_URL } from '@utils/api';
+import axios from 'axios';
+
+const CappySavingsPlans = () => {
+  const [file, setFile] = useState(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [token, setToken] = useState('');
+
+  useEffect(() => {
+    const storedToken = localStorage.getItem('token');
+    if (storedToken) {
+      setToken(storedToken);
+    } else {
+      setError('No authentication token found. Please log in.');
+    }
+  }, []);
+
+  const handleFileChange = (e) => {
+    setFile(e.target.files[0]);
+    setMessage('');
+    setError('');
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!file) {
+      setError('Please select a file to upload.');
+      return;
+    }
+    if (!token) {
+      setError('Authentication token missing. Please log in.');
+      return;
+    }
+
+    setIsUploading(true);
+    const formData = new FormData();
+    formData.append('excel_file', file);
+
+    try {
+      const response = await axios.post(`${API_BASE_URL}/upload-rates`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      setMessage('Rates uploaded successfully! Existing rates have been overwritten.');
+      setFile(null);
+    } catch (err) {
+      setError('Error uploading rates: ' + (err.response?.data?.error || err.message));
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  return (
+    <DashboardLayout>
+      <div className="container-xxl flex-grow-1 container-p-y">
+        <div className="row gx-6">
+          <ProductNavigation />
+          <div className="col-12 col-lg-8 pt-6 pt-lg-0">
+            <div className="card mb-6">
+              <div className="card-body">
+                <div className="d-flex justify-content-between mb-4">
+                  <h5 className="card-title">Cappy Savings Plans Rate Table Management</h5>
+                </div>
+                <p className="mb-4">
+                  Upload an Excel file to populate or update the rate table for Cappy Savings Plans. 
+                  Note: Uploading will overwrite any existing rates for this product.
+                </p>
+                <form onSubmit={handleSubmit}>
+                  <div className="row mb-3">
+                    <div className="col-md-8">
+                      <div className="form-group">
+                        <label htmlFor="excelFile">Select Excel File (.xlsx or .xls)</label>
+                        <input
+                          type="file"
+                          className="form-control"
+                          id="excelFile"
+                          accept=".xlsx,.xls"
+                          onChange={handleFileChange}
+                          required
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  {error && <div className="alert alert-danger">{error}</div>}
+                  {message && <div className="alert alert-success">{message}</div>}
+                  <div className="row">
+                    <div className="col-md-12 text-end">
+                      <button 
+                        type="submit" 
+                        className="btn btn-primary"
+                        disabled={isUploading || !token}
+                        style={{ opacity: (isUploading || !token) ? 0.6 : 1 }}
+                      >
+                        {isUploading ? (
+                          <>
+                            <span className="spinner-border spinner-border-sm me-2"></span>
+                            Uploading...
+                          </>
+                        ) : (
+                          'Upload and Update Rates'
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </DashboardLayout>
+  );
+};
+
+export default CappySavingsPlans;

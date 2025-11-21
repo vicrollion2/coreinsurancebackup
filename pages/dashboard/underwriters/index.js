@@ -3,13 +3,16 @@ import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { API_BASE_URL } from "@utils/api";
+import { getToken, getIsAdmin } from '@utils/auth';
 import { formatAmount } from '@components/formatAmount';
 
 // Underwriting Policies Table Component
-const UnderwritingPoliciesTable = ({ policiesData, formatAmount }) => {
+const UnderwritingPoliciesTable = ({ policiesData, formatAmount, handleAction }) => {
   const getStatusBadgeClass = (status) => {
     switch (status) {
       case 'pending':
+      case 'under_review':
+      case 'awaiting_approval':
         return 'bg-warning';
       case 'approved':
         return 'bg-success';
@@ -36,7 +39,7 @@ const UnderwritingPoliciesTable = ({ policiesData, formatAmount }) => {
             <i className="ri-more-2-line ri-20px"></i>
           </button>
           <div className="dropdown-menu dropdown-menu-end">
-            <Link className="dropdown-item" href="/underwriter/policies">View All Policies</Link>
+            <Link className="dropdown-item" href="/dashboard/underwriting/policies">View All Policies</Link>
           </div>
         </div>
       </div>
@@ -64,7 +67,7 @@ const UnderwritingPoliciesTable = ({ policiesData, formatAmount }) => {
                       <span className="fw-semibold">{policy.policyNo}</span>
                     </td>
                     <td>{policy.customer}</td>
-                    <td>{policy.policy_type === 'life_assurance' ? 'Life Insurance' : policy.policy_type}</td>
+                    <td>{policy.type === 'life_assurance' ? 'Life Insurance' : policy.type}</td>
                     <td>
                       {policy.assurance_types && policy.assurance_types.length > 0 ? (
                         policy.assurance_types.map((type, index) => (
@@ -85,9 +88,36 @@ const UnderwritingPoliciesTable = ({ policiesData, formatAmount }) => {
                       </span>
                     </td>
                     <td>
-                      <Link href={`/dashboard/underwriters/underwriting/policies/${policy.id}`} className="btn btn-sm btn-primary">
-                        Review
-                      </Link>
+                      <div className="btn-group">
+                        <Link
+                          href={
+                            policy.type_of_policy === 'policy_purchase'
+                              ? `/dashboard/underwriters/underwriting/policies/${policy.policyNo}`
+                              : `/dashboard/underwriters/underwriting/lifeproposal/${policy.policyNo}`
+                          }
+                          className="btn btn-sm btn-primary"
+                        >
+                          Review
+                        </Link>
+                        {policy.type_of_policy === 'life_assurance_proposal' && (
+                          <>
+                            <button
+                              onClick={() => handleAction(policy.policyNo, 'approve')}
+                              className="btn btn-sm btn-success"
+                              disabled={policy.status !== 'under_review' && policy.status !== 'awaiting_approval'}
+                            >
+                              Approve
+                            </button>
+                            <button
+                              onClick={() => handleAction(policy.policyNo, 'reject')}
+                              className="btn btn-sm btn-danger"
+                              disabled={policy.status !== 'under_review' && policy.status !== 'awaiting_approval'}
+                            >
+                              Reject
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -110,8 +140,7 @@ const Index = () => {
   const [underwriterData, setUnderwriterData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-
-  // Filter for API calls
+  const [isAdmin, setIsAdmin] = useState(false);
   const [timeFrameFilter, setTimeFrameFilter] = useState("this_week");
 
   const timeFrames = {
@@ -127,15 +156,13 @@ const Index = () => {
     setLoading(true);
     setError(null);
     try {
-      const token = localStorage.getItem('token'); // Retrieve token
-
+      const token = getToken();
       if (!token) {
         setError('Authentication token not found. Please log in.');
         setLoading(false);
         return;
       }
 
-      // Construct the API URL with the filter
       const response = await fetch(`${API_BASE_URL}/underwriting-policies?filter=${filter}`, {
         method: 'GET',
         headers: {
@@ -151,8 +178,7 @@ const Index = () => {
 
       const data = await response.json();
       console.log("Underwriter Dashboard API Response:", data);
-      setUnderwriterData(data); // Set the entire response to state
-
+      setUnderwriterData(data);
     } catch (err) {
       setError(`An unexpected error occurred: ${err.message}`);
     } finally {
@@ -160,9 +186,53 @@ const Index = () => {
     }
   };
 
+  // Handle Approve/Reject actions
+  const handleAction = async (referenceNumber, action) => {
+    if (!isAdmin) {
+      alert('Only admins can perform this action.');
+      return;
+    }
+
+    try {
+      const token = getToken();
+      const response = await fetch(`${API_BASE_URL}/lifeproposals/${referenceNumber}/${action}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const data = await response.json();
+      setUnderwriterData((prev) => ({
+        ...prev,
+        policies_data: prev.policies_data.map((policy) =>
+          policy.policyNo === referenceNumber ? { ...policy, status: data.proposal.status } : policy
+        ),
+        pending_policies_count:
+          action === 'approve' || action === 'reject'
+            ? prev.pending_policies_count - 1
+            : prev.pending_policies_count,
+        approved_policies_count:
+          action === 'approve' ? prev.approved_policies_count + 1 : prev.approved_policies_count,
+        rejected_policies_count:
+          action === 'reject' ? prev.rejected_policies_count + 1 : prev.rejected_policies_count,
+      }));
+      alert(`Proposal ${action}d successfully.`);
+    } catch (error) {
+      console.error(`Error ${action}ing proposal:`, error);
+      alert(`Failed to ${action} proposal.`);
+    }
+  };
+
   useEffect(() => {
+    setIsAdmin(getIsAdmin());
     fetchUnderwriterDashboardData(timeFrameFilter);
-  }, [timeFrameFilter]); // Re-fetch data when the filter changes
+  }, [timeFrameFilter]);
 
   // Memoize the data for the Policy Status Pie Chart
   const policyStatusData = useMemo(() => {
@@ -175,7 +245,7 @@ const Index = () => {
   }, [underwriterData]);
 
   // Colors for the Pie Chart slices (Pending, Approved, Rejected)
-  const PIE_COLORS = ['#FFBB28', '#00C49F', '#FF8042']; // Yellow (Pending), Green (Approved), Orange (Rejected)
+  const PIE_COLORS = ['#FFBB28', '#00C49F', '#FF8042'];
 
   // Memoize the product performance list
   const productPerformanceList = useMemo(() => {
@@ -201,27 +271,26 @@ const Index = () => {
     }));
   }, [underwriterData]);
 
-  // Data for the new "Recent Approvals" card
+  // Data for the Recent Approvals card
   const recentApprovals = useMemo(() => {
     if (!underwriterData || !Array.isArray(underwriterData.policies_data)) return [];
     return underwriterData.policies_data
       .filter(policy => policy.status === 'approved')
-      .sort((a, b) => new Date(b.date) - new Date(a.date)) // Sort by date descending
-      .slice(0, 5); // Get the 5 most recent approvals
+      .sort((a, b) => new Date(b.date) - new Date(a.date))
+      .slice(0, 5);
   }, [underwriterData]);
 
-  // Data for the new "Latest Invoices" card
+  // Data for the Latest Invoices card
   const latestInvoices = useMemo(() => {
     if (!underwriterData || !Array.isArray(underwriterData.policies_data)) return [];
-    // Filter for policies that have invoice data and are 'Paid' or 'Pending' (or relevant status)
     return underwriterData.policies_data
-      .filter(policy => policy.invoice && (policy.invoice.status === 'Paid' || policy.invoice.status === 'Pending'))
-      .sort((a, b) => new Date(b.date) - new Date(a.date)) // Assuming policy.date is close to invoice date for sorting
-      .slice(0, 5) // Get the 5 latest relevant invoices
+      .filter(policy => policy.invoice && ['Paid', 'Pending', 'N/A'].includes(policy.invoice.status))
+      .sort((a, b) => new Date(b.date) - new Date(a.date))
+      .slice(0, 5)
       .map(policy => ({
-        invoice_no: policy.invoice.invoice_no || `N/A-${policy.id}`, // Fallback for invoice_no
+        invoice_no: policy.invoice.id ? `INV-${policy.invoice.id}` : `N/A-${policy.id}`,
         customer: policy.customer,
-        amount: policy.invoice.amount || 0, // Ensure amount is a number
+        amount: policy.invoice.amount || 0,
         status: policy.invoice.status,
         policy_id: policy.id
       }));
@@ -254,7 +323,6 @@ const Index = () => {
     );
   }
 
-  // Destructure data with default values to prevent errors if properties are missing
   const {
     total_policies = 0,
     total_premium = 0,
@@ -287,14 +355,13 @@ const Index = () => {
                     </button>
                     <div className="dropdown-menu dropdown-menu-end">
                       {Object.entries(timeFrames).map(([key, label]) => (
-                        <a
+                        <button
                           className="dropdown-item"
-                          href="#"
                           key={key}
                           onClick={() => setTimeFrameFilter(key)}
                         >
                           {label}
-                        </a>
+                        </button>
                       ))}
                     </div>
                   </div>
@@ -380,7 +447,7 @@ const Index = () => {
                     <i className="ri-more-2-line ri-20px"></i>
                   </button>
                   <div className="dropdown-menu dropdown-menu-end">
-                    <a className="dropdown-item" href="#">View Details</a>
+                    <Link className="dropdown-item" href="/dashboard/underwriting/policies">View Details</Link>
                   </div>
                 </div>
               </div>
@@ -415,7 +482,7 @@ const Index = () => {
         </div>
 
         <div className="row g-6 mb-6">
-          {/* Product Performance (Underwriter's View) */}
+          {/* Product Performance */}
           <div className="col-lg-6 col-xxl-4 order-2 order-xxl-2">
             <div className="card h-100">
               <div className="card-header d-flex justify-content-between">
@@ -454,7 +521,7 @@ const Index = () => {
                   <ul className="p-0 m-0">
                     {productPerformanceList.map((product, index) => (
                       <li className="d-flex mb-6 pb-1" key={index}>
-                        <Link href={`/underwriter/products/${product.product_id}`} className="d-flex align-items-center text-decoration-none w-100">
+                        <Link href={`/dashboard/underwriting/products/${product.product_id}`} className="d-flex align-items-center text-decoration-none w-100">
                           <div className="avatar flex-shrink-0 me-3">
                             <span className={`avatar-initial rounded-3 ${product.bg}`}>
                               <i className={`${product.icon} ri-24px`}></i>
@@ -500,7 +567,7 @@ const Index = () => {
                     <i className="ri-more-2-line ri-20px"></i>
                   </button>
                   <div className="dropdown-menu dropdown-menu-end">
-                    <Link className="dropdown-item" href="/underwriter/policies?status=approved">View All Approvals</Link>
+                    <Link className="dropdown-item" href="/dashboard/underwriting/policies?status=approved">View All Approvals</Link>
                   </div>
                 </div>
               </div>
@@ -551,7 +618,7 @@ const Index = () => {
                     <i className="ri-more-2-line ri-20px"></i>
                   </button>
                   <div className="dropdown-menu dropdown-menu-end">
-                    <Link className="dropdown-item" href="/underwriter/invoices">View All Invoices</Link>
+                    <Link className="dropdown-item" href="/dashboard/underwriting/invoices">View All Invoices</Link>
                   </div>
                 </div>
               </div>
@@ -571,10 +638,7 @@ const Index = () => {
                             <small className="text-muted">For {invoice.customer}</small>
                           </div>
                           <div className="user-progress">
-                            <span className={`badge me-1 ${
-                              invoice.status === 'Paid' ? 'bg-label-success' :
-                              'bg-label-warning'
-                            }`}>
+                            <span className={`badge me-1 ${invoice.status === 'Paid' ? 'bg-label-success' : 'bg-label-warning'}`}>
                               {invoice.status}
                             </span>
                             <h6 className="mb-0">{formatAmount(invoice.amount)}</h6>
@@ -594,7 +658,11 @@ const Index = () => {
         <div className="row g-6">
           {/* Underwriting Queue - Detailed Table */}
           <div className="col-12">
-            <UnderwritingPoliciesTable policiesData={policies_data} formatAmount={formatAmount} />
+            <UnderwritingPoliciesTable
+              policiesData={policies_data}
+              formatAmount={formatAmount}
+              handleAction={handleAction}
+            />
           </div>
         </div>
       </div>

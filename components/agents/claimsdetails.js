@@ -13,6 +13,13 @@ const ClaimDetails = ({ claimId }) => {
     const [error, setError] = useState(null);
     const [showVoucherModal, setShowVoucherModal] = useState(false);
     const [rejectionReason, setRejectionReason] = useState('');
+    const [showRejectionInput, setShowRejectionInput] = useState(false);
+    const [accountDetails, setAccountDetails] = useState({
+        accountNumber: '',
+        bankName: '',
+        accountName: ''
+    });
+    const [showAccountDetails, setShowAccountDetails] = useState(false);
     const [processing, setProcessing] = useState(false);
     const [actionSuccess, setActionSuccess] = useState(false);
     const [actionError, setActionError] = useState('');
@@ -65,17 +72,25 @@ const ClaimDetails = ({ claimId }) => {
             return;
         }
 
+        if (action === 'accept' && (!accountDetails.accountNumber || !accountDetails.bankName || !accountDetails.accountName)) {
+            setActionError('Please provide all account details');
+            return;
+        }
+
         setProcessing(true);
         setActionError('');
 
         try {
             const token = localStorage.getItem('token');
+            const payload = {
+                action,
+                ...(action === 'reject' && { rejection_reason: rejectionReason }),
+                ...(action === 'accept' && { account_details: accountDetails })
+            };
+
             const response = await axios.post(
                 `${API_BASE_URL}/claims/${claimId}/voucher-action`,
-                {
-                    action,
-                    rejection_reason: rejectionReason
-                },
+                payload,
                 {
                     headers: {
                         'Authorization': `Bearer ${token}`,
@@ -87,12 +102,24 @@ const ClaimDetails = ({ claimId }) => {
             setClaim(response.data.claim);
             setActionSuccess(true);
             setShowVoucherModal(false);
+            setShowRejectionInput(false);
+            setShowAccountDetails(false);
+            setRejectionReason('');
+            setAccountDetails({ accountNumber: '', bankName: '', accountName: '' });
         } catch (err) {
             console.error("Error processing voucher action:", err);
             setActionError(err.response?.data?.message || err.message || "Failed to process action");
         } finally {
             setProcessing(false);
         }
+    };
+
+    const handleCancel = () => {
+        setShowRejectionInput(false);
+        setShowAccountDetails(false);
+        setRejectionReason('');
+        setAccountDetails({ accountNumber: '', bankName: '', accountName: '' });
+        setActionError('');
     };
 
     const calculateClaimAmount = () => {
@@ -291,7 +318,7 @@ const ClaimDetails = ({ claimId }) => {
                 {/* Vehicle Details Card */}
                 <div className="col-lg-4 col-md-6">
                     <div className="card h-100 shadow-sm">
-                        <div className="card-header bg-info text-white">
+                        <div className="card-header bg-primary text-white">
                             <h5 className="card-title mb-0">
                                 <FaCarCrash className="me-2" />
                                 Vehicle Details
@@ -329,7 +356,7 @@ const ClaimDetails = ({ claimId }) => {
                 {/* Policy Details Card */}
                 <div className="col-lg-4 col-md-6">
                     <div className="card h-100 shadow-sm">
-                        <div className="card-header bg-success text-white">
+                        <div className="card-header bg-primary text-white">
                             <h5 className="card-title mb-0">Policy Details</h5>
                         </div>
                         <div className="card-body">
@@ -360,7 +387,7 @@ const ClaimDetails = ({ claimId }) => {
                 {/* Insured Details */}
                 <div className="col-lg-6">
                     <div className="card h-100 shadow-sm">
-                        <div className="card-header bg-secondary text-white">
+                        <div className="card-header bg-primary text-white">
                             <h5 className="card-title mb-0">Insured Details</h5>
                         </div>
                         <div className="card-body">
@@ -385,7 +412,7 @@ const ClaimDetails = ({ claimId }) => {
                 {/* Driver Details */}
                 <div className="col-lg-6">
                     <div className="card h-100 shadow-sm">
-                        <div className="card-header bg-warning text-dark">
+                        <div className="card-header bg-primary text-white">
                             <h5 className="card-title mb-0">Driver Details</h5>
                         </div>
                         <div className="card-body">
@@ -410,7 +437,7 @@ const ClaimDetails = ({ claimId }) => {
                 {/* Accident Details */}
                 <div className="col-lg-6">
                     <div className="card h-100 shadow-sm">
-                        <div className="card-header bg-danger text-white">
+                        <div className="card-header bg-primary text-white">
                             <h5 className="card-title mb-0">Accident Details</h5>
                         </div>
                         <div className="card-body">
@@ -435,7 +462,7 @@ const ClaimDetails = ({ claimId }) => {
                 {/* Damage Details */}
                 <div className="col-lg-6">
                     <div className="card h-100 shadow-sm">
-                        <div className="card-header bg-dark text-white">
+                        <div className="card-header bg-primary text-white">
                             <h5 className="card-title mb-0">Damage Details</h5>
                         </div>
                         <div className="card-body">
@@ -461,7 +488,7 @@ const ClaimDetails = ({ claimId }) => {
                 {injuryDetails.injuredPersonsDetails && (
                     <div className="col-lg-6">
                         <div className="card h-100 shadow-sm">
-                            <div className="card-header bg-info text-white">
+                            <div className="card-header bg-primary text-white">
                                 <h5 className="card-title mb-0">Injury Details</h5>
                             </div>
                             <div className="card-body">
@@ -512,7 +539,7 @@ const ClaimDetails = ({ claimId }) => {
 
             {/* Documents Section */}
             <div className="card mb-4 shadow-sm">
-                <div className="card-header bg-dark text-white">
+                <div className="card-header bg-primary text-white">
                     <h5 className="card-title mb-0">Supporting Documents</h5>
                 </div>
                 <div className="card-body">
@@ -564,7 +591,10 @@ const ClaimDetails = ({ claimId }) => {
                                     className="btn-close btn-close-white" 
                                     onClick={() => {
                                         setShowVoucherModal(false);
+                                        setShowRejectionInput(false);
+                                        setShowAccountDetails(false);
                                         setRejectionReason('');
+                                        setAccountDetails({ accountNumber: '', bankName: '', accountName: '' });
                                         setActionError('');
                                     }}
                                 ></button>
@@ -619,42 +649,108 @@ const ClaimDetails = ({ claimId }) => {
 
                                     {!claim.discharge_voucher_accepted_at && (
                                         <div className="mt-4">
-                                            <div className="form-group mb-3">
-                                                <label className="form-label">Rejection Reason (if rejecting)</label>
-                                                <textarea
-                                                    className="form-control"
-                                                    rows="3"
-                                                    value={rejectionReason}
-                                                    onChange={(e) => setRejectionReason(e.target.value)}
-                                                    disabled={processing}
-                                                />
-                                            </div>
+                                            {showRejectionInput && (
+                                                <div className="form-group mb-3">
+                                                    <label className="form-label">Rejection Reason</label>
+                                                    <textarea
+                                                        className="form-control"
+                                                        rows="3"
+                                                        value={rejectionReason}
+                                                        onChange={(e) => setRejectionReason(e.target.value)}
+                                                        disabled={processing}
+                                                        placeholder="Please provide a reason for rejecting the voucher"
+                                                    />
+                                                </div>
+                                            )}
+
+                                            {showAccountDetails && (
+                                                <div className="form-group mb-3">
+                                                    <label className="form-label">Account Details</label>
+                                                    <div className="mb-2">
+                                                        <input
+                                                            type="text"
+                                                            className="form-control"
+                                                            placeholder="Account Number"
+                                                            value={accountDetails.accountNumber}
+                                                            onChange={(e) => setAccountDetails({ ...accountDetails, accountNumber: e.target.value })}
+                                                            disabled={processing}
+                                                        />
+                                                    </div>
+                                                    <div className="mb-2">
+                                                        <input
+                                                            type="text"
+                                                            className="form-control"
+                                                            placeholder="Bank Name"
+                                                            value={accountDetails.bankName}
+                                                            onChange={(e) => setAccountDetails({ ...accountDetails, bankName: e.target.value })}
+                                                            disabled={processing}
+                                                        />
+                                                    </div>
+                                                    <div className="mb-2">
+                                                        <input
+                                                            type="text"
+                                                            className="form-control"
+                                                            placeholder="Account Name"
+                                                            value={accountDetails.accountName}
+                                                            onChange={(e) => setAccountDetails({ ...accountDetails, accountName: e.target.value })}
+                                                            disabled={processing}
+                                                        />
+                                                    </div>
+                                                </div>
+                                            )}
 
                                             <div className="d-flex justify-content-between">
-                                                <button
-                                                    className="btn btn-success"
-                                                    onClick={() => handleVoucherAction('accept')}
-                                                    disabled={processing}
-                                                >
-                                                    {processing ? (
-                                                        <span className="spinner-border spinner-border-sm me-1"></span>
-                                                    ) : (
-                                                        <FaCheckCircle className="me-1" />
-                                                    )}
-                                                    Accept Voucher
-                                                </button>
-                                                <button
-                                                    className="btn btn-danger"
-                                                    onClick={() => handleVoucherAction('reject')}
-                                                    disabled={processing || !rejectionReason}
-                                                >
-                                                    {processing ? (
-                                                        <span className="spinner-border spinner-border-sm me-1"></span>
-                                                    ) : (
-                                                        <FaTimesCircle className="me-1" />
-                                                    )}
-                                                    Reject Voucher
-                                                </button>
+                                                {!showRejectionInput && !showAccountDetails && (
+                                                    <>
+                                                        <button
+                                                            className="btn btn-success"
+                                                            onClick={() => {
+                                                                setShowAccountDetails(true);
+                                                                setShowRejectionInput(false);
+                                                                setRejectionReason('');
+                                                            }}
+                                                            disabled={processing}
+                                                        >
+                                                            <FaCheckCircle className="me-1" />
+                                                            Accept Voucher
+                                                        </button>
+                                                        <button
+                                                            className="btn btn-danger"
+                                                            onClick={() => {
+                                                                setShowRejectionInput(true);
+                                                                setShowAccountDetails(false);
+                                                                setAccountDetails({ accountNumber: '', bankName: '', accountName: '' });
+                                                            }}
+                                                            disabled={processing}
+                                                        >
+                                                            <FaTimesCircle className="me-1" />
+                                                            Reject Voucher
+                                                        </button>
+                                                    </>
+                                                )}
+
+                                                {(showRejectionInput || showAccountDetails) && (
+                                                    <>
+                                                        <button
+                                                            className="btn btn-primary"
+                                                            onClick={() => handleVoucherAction(showRejectionInput ? 'reject' : 'accept')}
+                                                            disabled={processing || (showRejectionInput && !rejectionReason) || (showAccountDetails && (!accountDetails.accountNumber || !accountDetails.bankName || !accountDetails.accountName))}
+                                                        >
+                                                            {processing ? (
+                                                                <span className="spinner-border spinner-border-sm me-1"></span>
+                                                            ) : (
+                                                                showRejectionInput ? 'Confirm Rejection' : 'Confirm Acceptance'
+                                                            )}
+                                                        </button>
+                                                        <button
+                                                            className="btn btn-secondary"
+                                                            onClick={handleCancel}
+                                                            disabled={processing}
+                                                        >
+                                                            Cancel
+                                                        </button>
+                                                    </>
+                                                )}
                                             </div>
                                         </div>
                                     )}

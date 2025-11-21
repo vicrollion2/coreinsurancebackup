@@ -15,7 +15,6 @@ const FinanceClaimDetail = () => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [showPaymentModal, setShowPaymentModal] = useState(false)
-  const [showVoucherModal, setShowVoucherModal] = useState(false)
   const [paymentData, setPaymentData] = useState({
     amount: "",
     payment_date: new Date().toISOString().split("T")[0],
@@ -48,6 +47,9 @@ const FinanceClaimDetail = () => {
       const response = await axios.get(`${API_BASE_URL}/finance/claims/${id}`, {
         headers: { Authorization: `Bearer ${token}` },
       })
+      console.log("Claim data:", response.data)
+      console.log("Account Details:", response.data.account_details)
+      console.log("Claim Amount:", response.data.claim_amount)
       setClaim(response.data)
     } catch (err) {
       console.error("Error fetching claim:", err)
@@ -70,28 +72,6 @@ const FinanceClaimDetail = () => {
       clearMessages()
     } catch (err) {
       setErrorMessage(err.response?.data?.message || "Payment processing failed")
-      setSuccessMessage(null)
-      clearMessages()
-    }
-  }
-
-  const handleSendVoucher = async () => {
-    try {
-      const token = localStorage.getItem("token")
-      await axios.post(
-        `${API_BASE_URL}/finance/claims/${id}/send-voucher`,
-        {},
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      )
-      setSuccessMessage("Discharge voucher sent successfully")
-      setErrorMessage(null)
-      setShowVoucherModal(false)
-      fetchClaim()
-      clearMessages()
-    } catch (err) {
-      setErrorMessage(err.response?.data?.message || "Failed to send discharge voucher")
       setSuccessMessage(null)
       clearMessages()
     }
@@ -126,17 +106,7 @@ const FinanceClaimDetail = () => {
     }
   }
 
-  // Calculate claim amount (using 10% of cover price as example)
-  const calculateClaimAmount = () => {
-    if (!claim?.policy_purchase) return 0
-    const coverPrice = Number.parseFloat(claim.policy_purchase.cover_price || 0)
-    const premium = Number.parseFloat(claim.policy_purchase.premium || 0)
-    // You can adjust this calculation based on your business logic
-    return Math.min(coverPrice * 0.1, premium * 10) // 10% of cover or 10x premium, whichever is smaller
-  }
-
   const vehicleDetails = getVehicleDetails()
-  const claimAmount = calculateClaimAmount()
 
   if (loading) {
     return (
@@ -276,9 +246,8 @@ const FinanceClaimDetail = () => {
               <div className="col-md-8">
                 <div className="d-flex align-items-center mb-3">
                   <div className="me-4">
-                    <h6 className="mb-1">Calculated Claim Amount</h6>
-                    <h4 className="text-primary mb-0">{formatAmount(claimAmount)}</h4>
-                    <small className="text-muted">Based on policy coverage and premium</small>
+                    <h6 className="mb-1">Claim Amount</h6>
+                    <h4 className="text-primary mb-0">{formatAmount(claim.claim_amount || 0)}</h4>
                   </div>
                 </div>
                 <div className="row">
@@ -291,6 +260,19 @@ const FinanceClaimDetail = () => {
                     <small className="text-muted">Premium: {formatAmount(claim.policy_purchase?.premium || 0)}</small>
                   </div>
                 </div>
+                {claim.account_details && (
+                  <div className="mt-3">
+                    <h6 className="mb-1">Account Details</h6>
+                    <div className="ms-2">
+                      <div>Account Number: {claim.account_details.accountNumber || "N/A"}</div>
+                      <div>Bank Name: {claim.account_details.bankName || "N/A"}</div>
+                      <div>Account Name: {claim.account_details.accountName || "N/A"}</div>
+                    </div>
+                  </div>
+                )}
+                {!claim.account_details && (
+                  <div className="mt-3 text-danger">No account details available (check API response)</div>
+                )}
               </div>
               <div className="col-md-4 text-end">
                 {claim.status === "paid" ? (
@@ -302,17 +284,12 @@ const FinanceClaimDetail = () => {
                   <div className="d-grid gap-2">
                     <button
                       className="btn btn-success btn-lg"
-                      onClick={() => openPaymentModal("claim", claimAmount)}
+                      onClick={() => openPaymentModal("claim", claim.claim_amount || 0)}
                       disabled={claim.status !== "voucher_accepted"}
                     >
                       <i className="fas fa-credit-card me-2"></i>
                       Pay Claim
                     </button>
-                    {claim.status !== "voucher_sent" && claim.status !== "voucher_accepted" && (
-                      <button className="btn btn-outline-primary" onClick={() => setShowVoucherModal(true)}>
-                        Send Voucher
-                      </button>
-                    )}
                   </div>
                 )}
               </div>
@@ -428,7 +405,7 @@ const FinanceClaimDetail = () => {
               )}
               <form>
                 <div className="mb-3">
-                  <label className="form-label">Amount</label>
+                  <label className="form-label">Amount (Expected: {formatAmount(paymentData.amount)})</label>
                   <input
                     type="number"
                     className="form-control"
@@ -437,10 +414,6 @@ const FinanceClaimDetail = () => {
                     onChange={handlePaymentInputChange}
                     placeholder="Enter payment amount"
                   />
-                  <div className="form-text">
-                    {paymentType === "claim" ? "Calculated claim amount" : "Invoice amount"}:{" "}
-                    {formatAmount(paymentData.amount)}
-                  </div>
                 </div>
                 <div className="mb-3">
                   <label className="form-label">Payment Date</label>
@@ -492,35 +465,6 @@ const FinanceClaimDetail = () => {
         </div>
       </div>
       {showPaymentModal && <div className="modal-backdrop fade show"></div>}
-
-      {/* Voucher Modal */}
-      <div
-        className={`modal fade ${showVoucherModal ? "show d-block" : ""}`}
-        tabIndex="-1"
-        onClick={() => setShowVoucherModal(false)}
-      >
-        <div className="modal-dialog" onClick={(e) => e.stopPropagation()}>
-          <div className="modal-content">
-            <div className="modal-header">
-              <h5 className="modal-title">Send Discharge Voucher</h5>
-              <button type="button" className="btn-close" onClick={() => setShowVoucherModal(false)}></button>
-            </div>
-            <div className="modal-body">
-              <p>Are you sure you want to send the discharge voucher to the client?</p>
-              <p>This will notify the client to review and accept the voucher before payment can be processed.</p>
-            </div>
-            <div className="modal-footer">
-              <button type="button" className="btn btn-secondary" onClick={() => setShowVoucherModal(false)}>
-                Cancel
-              </button>
-              <button type="button" className="btn btn-primary" onClick={handleSendVoucher}>
-                Send Voucher
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-      {showVoucherModal && <div className="modal-backdrop fade show"></div>}
     </DashboardFinance>
   )
 }

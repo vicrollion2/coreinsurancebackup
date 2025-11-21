@@ -13,6 +13,7 @@ const InnerNavigation = () => {
     { href: `${basePath}/general/business`, label: "Business Profile", icon: "ri-building-line" },   
     { href: `${basePath}/general/roles`, label: "Roles and Permissions", icon: "ri-lock-line" },
     { href: `${basePath}/general/users`, label: "Users", icon: "ri-user-line" },
+    { href: `${basePath}/general/usermanagement`, label: "User Management", icon: "ri-user-line" },
     { href: `${basePath}/general/department`, label: "Departments", icon: "ri-team-line" },
     { href: `${basePath}/general/subunits`, label: "Subunits", icon: "ri-function-line" },
     { href: `${basePath}/general/commissions`, label: "Product Commission", icon: "ri-check-line" },
@@ -22,11 +23,13 @@ const InnerNavigation = () => {
     { href: `${basePath}/general/policies`, label: "Insurance", icon: "ri-function-line" },
     { href: `${basePath}/general/approval`, label: "Approvals", icon: "ri-check-line" },
     { href: `${basePath}/general/regions`, label: "Regions", icon: "ri-map-pin-line" },
+    { href: `${basePath}/general/branches`, label: "Branches", icon: "ri-map-pin-line" },
     { href: `${basePath}/general/treaties`, label: "Treaty Table", icon: "ri-map-pin-line" },
     { href: `${basePath}/general/uploadtreaty`, label: "Upload Treaty Table", icon: "ri-map-pin-line" },
     { href: `${basePath}/general/reinsurecompanies`, label: "Reinsurance Companies", icon: "ri-map-pin-line" },
     { href: `${basePath}/general/cedingcompanies`, label: "Ceding Companies", icon: "ri-map-pin-line" },
     { href: `${basePath}/general/claimsapprovalsettings`, label: "Claims Approval", icon: "ri-map-pin-line" },
+    { href: `${basePath}/general/policyapprovalsettings`, label: "Policy Approval", icon: "ri-map-pin-line" },
   ];
 
   const handleNavigation = (href) => {

@@ -25,7 +25,7 @@ const FinanceClaimsTable = ({ claims, compact = false }) => {
                                 <td>
                                     <span className={`badge ${
                                         claim.status === 'paid' ? 'bg-success' : 
-                                        claim.status === 'voucher_sent' ? 'bg-info' : 'bg-warning'
+                                        claim.status === 'voucher_sent' ? 'bg-success' : 'bg-warning'
                                     }`}>
                                         {claim.status.replace(/_/g, ' ')}
                                     </span>

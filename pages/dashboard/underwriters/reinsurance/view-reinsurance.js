@@ -1,4 +1,4 @@
-import DashboardLayout from '@components/layout';
+import DashboardLayout from '@components/layoutunderwriter';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 import { FaBuilding, FaPhone, FaMapMarkerAlt, FaShieldAlt, FaCalendarAlt, FaMoneyBillWave, FaUser, FaCar, FaEdit, FaExclamationTriangle, FaTimesCircle, FaCheckCircle } from 'react-icons/fa';
@@ -216,22 +216,7 @@ const ViewReinsurance = () => {
             <div className="container py-4">
                 <h2 className="text-primary mb-4">Reinsurance Session Details: {policyNumber}</h2>
 
-                {/* Discrepancy Warning */}
-                {premiumAllocationMismatch && (
-                    <div className="alert alert-danger d-flex align-items-center mb-4" role="alert">
-                        <FaTimesCircle className="flex-shrink-0 me-2" size={24} />
-                        <div>
-                            <strong>Premium Allocation Mismatch!</strong> The total allocated premium ({formatAmount(grandTotalAllocatedPremium)})
-                            does not equal the policy's total premium ({formatAmount(policyPremium)}).
-                            {coverageAllocationMismatch && (
-                                <p className="mb-0 mt-1">This is likely because the sum of allocated coverage amounts
-                                    ({formatAmount(sumOfAllocatedCoverages)}) does not equal the total policy coverage
-                                    ({formatAmount(totalCoverage)}). Please review your backend data for consistency.
-                                </p>
-                            )}
-                        </div>
-                    </div>
-                )}
+               
                 {!premiumAllocationMismatch && policyPremium > 0 && (
                     <div className="alert alert-success d-flex align-items-center mb-4" role="alert">
                         <FaCheckCircle className="flex-shrink-0 me-2" size={24} />
@@ -350,7 +335,7 @@ const ViewReinsurance = () => {
                             <h5 className="text-success"><FaMoneyBillWave className="me-2" /> Premium Breakdown</h5>
                             <hr />
                             <p>
-                                <strong>Company's Retained Premium:</strong> {formatAmount(companyPremiumShare)} ({formatPercentage(companyPremiumPct)})
+                                <strong>Companys Retained Premium:</strong> {formatAmount(companyPremiumShare)} ({formatPercentage(companyPremiumPct)})
                             </p>
                             <p>
                                 <strong>Primary Treaty Reinsurer Premium:</strong> {formatAmount(primaryReinsurerPremiumShare)} ({formatPercentage(primaryReinsurerPremiumPct)})

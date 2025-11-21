@@ -6,6 +6,8 @@ import axios from 'axios';
 
 const Departments = () => {
   const [isCreating, setIsCreating] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editingDepartmentId, setEditingDepartmentId] = useState(null);
   const [departmentData, setDepartmentData] = useState({
     departmentName: '',
     description: '',
@@ -15,6 +17,7 @@ const Departments = () => {
   const [newSubunits, setNewSubunits] = useState([""]);
   const [departments, setDepartments] = useState([]);
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     fetchDepartments();
@@ -23,7 +26,7 @@ const Departments = () => {
   const fetchDepartments = async () => {
     try {
       const response = await fetchData('departments');
-      console.log("Fetched departments:", response); // Debugging
+      console.log("Fetched departments:", response);
       setDepartments(response);
     } catch (error) {
       console.error("Error fetching departments:", error);
@@ -32,10 +35,39 @@ const Departments = () => {
 
   const handleToggleCreateDepartment = () => {
     setIsCreating((prev) => !prev);
+    setIsEditing(false);
+    setEditingDepartmentId(null);
+    setDepartmentData({
+      departmentName: '',
+      description: '',
+      subunits: [],
+    });
+  };
+
+  const handleEditDepartment = (department) => {
+    setIsEditing(true);
+    setIsCreating(false);
+    setEditingDepartmentId(department.id);
+    setDepartmentData({
+      departmentName: department.department_name,
+      description: department.description,
+      subunits: department.subunits.map(sub => sub.subunit_name),
+    });
+  };
+
+  const handleCancelEdit = () => {
+    setIsEditing(false);
+    setEditingDepartmentId(null);
+    setDepartmentData({
+      departmentName: '',
+      description: '',
+      subunits: [],
+    });
   };
 
   const handleAddSubunitDialog = () => {
     setSubunitDialogOpen(true);
+    setNewSubunits([""]);
   };
 
   const handleCloseSubunitDialog = () => {
@@ -43,25 +75,51 @@ const Departments = () => {
   };
 
   const handleAddSubunit = () => {
-    setDepartmentData({
-      ...departmentData,
-      subunits: [...departmentData.subunits, ...newSubunits],
-    });
+    const validSubunits = newSubunits.filter(subunit => subunit.trim() !== '');
+    if (validSubunits.length > 0) {
+      setDepartmentData({
+        ...departmentData,
+        subunits: [...departmentData.subunits, ...validSubunits],
+      });
+    }
     setSubunitDialogOpen(false);
     setNewSubunits([""]);
   };
 
+  const handleRemoveSubunit = (index) => {
+    const updatedSubunits = [...departmentData.subunits];
+    updatedSubunits.splice(index, 1);
+    setDepartmentData({
+      ...departmentData,
+      subunits: updatedSubunits,
+    });
+  };
+
   const handleSaveDepartment = async (e) => {
     e.preventDefault();
-    setIsSaving(true); // Set loading state
+    setIsSaving(true);
+    
     try {
-      const response = await axios.post(`${API_BASE_URL}/departments`, {
-        department_name: departmentData.departmentName,
-        description: departmentData.description,
-        subunits: departmentData.subunits,
-      });
-      setDepartments([...departments, response.data]);
+      if (isEditing) {
+        // Update existing department
+        await axios.put(`${API_BASE_URL}/departments/${editingDepartmentId}`, {
+          department_name: departmentData.departmentName,
+          description: departmentData.description,
+          subunits: departmentData.subunits,
+        });
+      } else {
+        // Create new department
+        await axios.post(`${API_BASE_URL}/departments`, {
+          department_name: departmentData.departmentName,
+          description: departmentData.description,
+          subunits: departmentData.subunits,
+        });
+      }
+      
+      await fetchDepartments();
       setIsCreating(false);
+      setIsEditing(false);
+      setEditingDepartmentId(null);
       setDepartmentData({
         departmentName: '',
         description: '',
@@ -69,10 +127,41 @@ const Departments = () => {
       });
     } catch (error) {
       console.error("Error saving department:", error);
+    } finally {
+      setIsSaving(false);
     }
-  finally {
-    setIsSaving(false); // Remove loading state
-  }
+  };
+
+  const handleDeleteDepartment = async (departmentId) => {
+    if (!window.confirm('Are you sure you want to delete this department?')) {
+      return;
+    }
+    
+    setIsDeleting(true);
+    try {
+      await axios.delete(`${API_BASE_URL}/departments/${departmentId}`);
+      await fetchDepartments();
+    } catch (error) {
+      console.error("Error deleting department:", error);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleAddNewSubunitField = () => {
+    setNewSubunits([...newSubunits, ""]);
+  };
+
+  const handleRemoveNewSubunitField = (index) => {
+    const updatedSubunits = [...newSubunits];
+    updatedSubunits.splice(index, 1);
+    setNewSubunits(updatedSubunits);
+  };
+
+  const handleNewSubunitChange = (index, value) => {
+    const updatedSubunits = [...newSubunits];
+    updatedSubunits[index] = value;
+    setNewSubunits(updatedSubunits);
   };
 
   return (
@@ -83,7 +172,7 @@ const Departments = () => {
           <div className="col-12 col-lg-8 pt-6 pt-lg-0">
             <div className="card mb-6">
               <div className="card-body">
-                {!isCreating && (
+                {!isCreating && !isEditing && (
                   <>
                     <div className="d-flex justify-content-between mb-4">
                       <h5 className="card-title">Departments</h5>
@@ -105,18 +194,35 @@ const Departments = () => {
                         </thead>
                         <tbody>
                           {departments.length > 0 ? (
-                            departments.map((department, index) => (
-                              <tr key={index}>
+                            departments.map((department) => (
+                              <tr key={department.id}>
                                 <td>{department.department_name}</td>
                                 <td>{department.description}</td>
                                 <td>{department.subunits.length}</td>
-                                <td>{Array.isArray(department.subunits) && department.subunits.length > 0
-            ? department.subunits.map(sub => <div key={sub.id}>{sub.subunit_name}</div>)
-            : "No Subunits"}</td>
+                                <td>
+                                  {department.subunits.length > 0 ? (
+                                    department.subunits.map(sub => (
+                                      <div key={sub.id}>{sub.subunit_name}</div>
+                                    ))
+                                  ) : (
+                                    "No Subunits"
+                                  )}
+                                </td>
                                 <td>{department.users.length}</td>
-                                <td className="actions-btns">
-                                  <button className="btn btn-sm btn-outline-primary">Edit</button>
-                                  <button className="btn btn-sm btn-outline-danger ml-2">Delete</button>
+                                <td className="text-center">
+                                  <button 
+                                    className="btn btn-sm btn-outline-primary me-2"
+                                    onClick={() => handleEditDepartment(department)}
+                                  >
+                                    Edit
+                                  </button>
+                                  <button 
+                                    className="btn btn-sm btn-outline-danger"
+                                    onClick={() => handleDeleteDepartment(department.id)}
+                                    disabled={isDeleting}
+                                  >
+                                    Delete
+                                  </button>
                                 </td>
                               </tr>
                             ))
@@ -130,88 +236,107 @@ const Departments = () => {
                     </div>
                   </>
                 )}
-                {isCreating && (
+                
+                {(isCreating || isEditing) && (
                   <>
                     <div className="d-flex justify-content-between mb-4">
-                      <h5 className="card-title">Create Department</h5>
-                      <button className="btn btn-outline-secondary" onClick={handleToggleCreateDepartment}>
-                        View Departments
+                      <h5 className="card-title">
+                        {isEditing ? 'Edit Department' : 'Create Department'}
+                      </h5>
+                      <button className="btn btn-outline-secondary" onClick={isEditing ? handleCancelEdit : handleToggleCreateDepartment}>
+                        {isEditing ? 'Cancel Edit' : 'View Departments'}
                       </button>
                     </div>
                     <form onSubmit={handleSaveDepartment} className="create-department-form">
-                      <h6 className="section-title mb-6">Department Information</h6>
-                      <div className="form-row mb-6">
-                        <div className="form-group col-md-6">
-                          <label htmlFor="departmentName">Department Name</label>
-                          <input
-                            type="text"
-                            className="form-control"
-                            id="departmentName"
-                            value={departmentData.departmentName}
-                            onChange={(e) => setDepartmentData({ ...departmentData, departmentName: e.target.value })}
-                            required
-                          />
+                      <h6 className="section-title mb-3">Department Information</h6>
+                      <div className="row mb-3">
+                        <div className="col-md-6">
+                          <div className="form-group">
+                            <label htmlFor="departmentName">Department Name</label>
+                            <input
+                              type="text"
+                              className="form-control"
+                              id="departmentName"
+                              value={departmentData.departmentName}
+                              onChange={(e) => setDepartmentData({ ...departmentData, departmentName: e.target.value })}
+                              required
+                            />
+                          </div>
                         </div>
-                        <div className="form-group col-md-6 mt-6">
-                          <label htmlFor="description">Description</label>
-                          <textarea
-                            className="form-control"
-                            id="description"
-                            value={departmentData.description}
-                            onChange={(e) => setDepartmentData({ ...departmentData, description: e.target.value })}
-                            required
-                          />
+                        <div className="col-md-6">
+                          <div className="form-group">
+                            <label htmlFor="description">Description</label>
+                            <textarea
+                              className="form-control"
+                              id="description"
+                              rows="3"
+                              value={departmentData.description}
+                              onChange={(e) => setDepartmentData({ ...departmentData, description: e.target.value })}
+                              required
+                            />
+                          </div>
                         </div>
                       </div>
-                      <h6 className="section-title mb-6">Subunits</h6>
-                      <div className="form-row mb-6">
+                      
+                      <h6 className="section-title mb-3">Subunits</h6>
+                      <div className="row mb-3">
                         <div className="col-md-12">
-                          <button type="button" className="btn btn-outline-primary" onClick={handleAddSubunitDialog}>
+                          <button 
+                            type="button" 
+                            className="btn btn-outline-primary mb-3"
+                            onClick={handleAddSubunitDialog}
+                          >
                             Add Subunits
+                          </button>
+                          
+                          {departmentData.subunits.length > 0 && (
+                            <div className="mt-3">
+                              <h6>Current Subunits:</h6>
+                              <div className="list-group">
+                                {departmentData.subunits.map((subunit, index) => (
+                                  <div key={index} className="list-group-item d-flex justify-content-between align-items-center">
+                                    {subunit}
+                                    <button
+                                      type="button"
+                                      className="btn btn-sm btn-outline-danger"
+                                      onClick={() => handleRemoveSubunit(index)}
+                                    >
+                                      Remove
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      
+                      <div className="row">
+                        <div className="col-md-12 text-end">
+                          <button 
+                            type="submit" 
+                            className="btn btn-primary"
+                            disabled={isSaving}
+                            style={{ opacity: isSaving ? 0.6 : 1 }}
+                          >
+                            {isSaving ? (
+                              <>
+                                <span className="spinner-border spinner-border-sm me-2"></span>
+                                Saving...
+                              </>
+                            ) : (
+                              isEditing ? 'Update Department' : 'Save Department'
+                            )}
                           </button>
                         </div>
                       </div>
-                      <div className="form-row mb-6">
-                        {departmentData.subunits.length > 0 && (
-                          <div className="col-md-12">
-                            <h6>Added Subunits:</h6>
-                            <ul>
-                              {departmentData.subunits.map((subunit, index) => (
-                                <li key={index}>{subunit}</li>
-                              ))}
-                            </ul>
-                          </div>
-                        )}
-                      </div>
-                      <div className="form-row mb-6">
-  <div className="col-md-12 text-right">
-    <button 
-      type="submit" 
-      className="btn btn-primary" 
-      onClick={handleSaveDepartment} 
-      disabled={isSaving} 
-      style={{ opacity: isSaving ? 0.6 : 1 }} // Dim the button when saving
-    >
-      {isSaving ? (
-        <>
-          <span className="spinner-border spinner-border-sm mr-2"></span>
-          Saving...
-        </>
-      ) : (
-        "Save Department"
-      )}
-    </button>
-  </div>
-</div>
-
                     </form>
                   </>
                 )}
 
-
                 {/* Subunit Dialog */}
                 {subunitDialogOpen && (
-                  <div className="modal show" style={{ display: 'block' }} tabIndex="-1" aria-hidden="true">
+                  <div className="modal show d-block" tabIndex="-1" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
                     <div className="modal-dialog">
                       <div className="modal-content">
                         <div className="modal-header">
@@ -224,36 +349,39 @@ const Departments = () => {
                           />
                         </div>
                         <div className="modal-body">
-                          <div className="form-group">
-                            {newSubunits.map((subunit, index) => (
-                              <div key={index} className="row mb-3">
-                                <div className="col-md-8">
-                                  <input
-                                    type="text"
-                                    className="form-control"
-                                    value={subunit}
-                                    onChange={(e) => {
-                                      const updatedSubunits = [...newSubunits];
-                                      updatedSubunits[index] = e.target.value;
-                                      setNewSubunits(updatedSubunits);
-                                    }}
-                                    placeholder={`Subunit ${index + 1}`}
-                                  />
-                                </div>
-                                <div className="col-md-4">
-                                  {index === newSubunits.length - 1 && (
-                                    <button
-                                      type="button"
-                                      className="btn btn-outline-success"
-                                      onClick={() => setNewSubunits([...newSubunits, ""])}
-                                    >
-                                      Add Another
-                                    </button>
-                                  )}
-                                </div>
+                          {newSubunits.map((subunit, index) => (
+                            <div key={index} className="row mb-2">
+                              <div className="col-8">
+                                <input
+                                  type="text"
+                                  className="form-control"
+                                  value={subunit}
+                                  onChange={(e) => handleNewSubunitChange(index, e.target.value)}
+                                  placeholder={`Subunit ${index + 1}`}
+                                />
                               </div>
-                            ))}
-                          </div>
+                              <div className="col-4">
+                                {newSubunits.length > 1 && (
+                                  <button
+                                    type="button"
+                                    className="btn btn-outline-danger me-2"
+                                    onClick={() => handleRemoveNewSubunitField(index)}
+                                  >
+                                    Remove
+                                  </button>
+                                )}
+                                {index === newSubunits.length - 1 && (
+                                  <button
+                                    type="button"
+                                    className="btn btn-outline-success"
+                                    onClick={handleAddNewSubunitField}
+                                  >
+                                    Add More
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          ))}
                         </div>
                         <div className="modal-footer">
                           <button
@@ -263,7 +391,11 @@ const Departments = () => {
                           >
                             Close
                           </button>
-                          <button type="button" className="btn btn-primary" onClick={handleAddSubunit}>
+                          <button 
+                            type="button" 
+                            className="btn btn-primary" 
+                            onClick={handleAddSubunit}
+                          >
                             Save Subunits
                           </button>
                         </div>

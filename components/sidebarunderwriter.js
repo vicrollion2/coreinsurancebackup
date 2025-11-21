@@ -129,10 +129,10 @@ const Sidebar = () => {
             </li>
         
             <li class="menu-item">
-            <Link href="/dashboard/underwriters/reinsurance/view-insurance" legacyBehavior>
+            <Link href="/dashboard/underwriters/reinsurance/manage-sessions" legacyBehavior>
                   <a href="#" class="menu-link">
 				  <i class="menu-icon tf-icons ri-bill-line"></i>
-                    <div data-i18n="Manage Reinsurance">Manage Reinsurance</div>
+                    <div data-i18n="Manage Reinsurance">Manage Reinsurance Sessions</div>
                   </a>
                   </Link>
              
@@ -354,7 +354,7 @@ const Sidebar = () => {
 
             
         <li className={`menu-item ${activeMenu === 'marketers' ? 'open' : ''}`}>
-        <Link href="/dashboard/underwriters/general/business" legacyBehavior>
+        <Link href="/dashboard/underwriters/general/termassurance" legacyBehavior>
           <a className="menu-link">
           <i class="menu-icon tf-icons ri-lifebuoy-line"></i>
                 <div data-i18n="General">General</div>

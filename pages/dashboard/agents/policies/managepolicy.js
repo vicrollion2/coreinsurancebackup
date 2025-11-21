@@ -58,14 +58,14 @@ const ManagePolicies = () => {
         }
 
         const data = await response.json();
-        console.log('API response:', data); // Debug response
+        console.log('API response:', data);
 
         const allPolicies = [];
 
         // Handle agent_transactions (PolicyPurchase records)
         if (Array.isArray(data.agent_transactions)) {
           const purchasePolicies = data.agent_transactions
-            .filter((transaction) => transaction.policy_purchase) // Ensure policy_purchase exists
+            .filter((transaction) => transaction.policy_purchase)
             .map((transaction) => ({
               ...transaction.policy_purchase,
               policy_type: 'purchase',
@@ -83,7 +83,29 @@ const ManagePolicies = () => {
           allPolicies.push(...data.extended_policies.map((p) => ({ ...p, policy_type: 'extended' })));
         }
 
-        console.log('Combined policies:', allPolicies); // Debug combined policies
+        // Handle life_assurance_proposals
+        if (Array.isArray(data.life_assurance_proposals)) {
+          allPolicies.push(...data.life_assurance_proposals.map((p) => ({
+            ...p,
+            policy_type: 'life_proposal',
+            policy_no: p.reference_number, // Use reference_number as policy_no for display
+            sum_assured: p.proposal_data?.sumAssured || p.policy_details?.assurance_details?.sum_assured || 'N/A',
+            premium: p.proposal_data?.premium || p.policy_details?.assurance_details?.premium_payable || 'N/A',
+            start_date: p.policy_details?.assurance_details?.commencement_date || 'N/A',
+            end_date: p.policy_details?.assurance_details?.duration
+              ? formatDate(
+                  new Date(
+                    new Date(p.policy_details.assurance_details.commencement_date).setFullYear(
+                      new Date(p.policy_details.assurance_details.commencement_date).getFullYear() +
+                      parseInt(p.policy_details.assurance_details.duration)
+                    )
+                  )
+                )
+              : 'N/A',
+          })));
+        }
+
+        console.log('Combined policies:', allPolicies);
         setPolicies(allPolicies);
         setTotalPolicies(allPolicies.length);
       } catch (error) {
@@ -104,11 +126,13 @@ const ManagePolicies = () => {
 
     const policyValues = [
       customerName,
-      policy.policy_no || '',
+      policy.policy_no || policy.reference_number || '',
       policy.naicom_no || '',
       policy.user ? policy.user.user_type : '',
-      policy.product ? policy.product.name : '',
-      policy.total_price ? policy.total_price.toString() : policy.extended_pricing || '',
+      policy.product ? policy.product.name : policy.proposal_data?.policyType || 'Life Proposal',
+      policy.total_price
+        ? policy.total_price.toString()
+        : policy.extended_pricing || policy.proposal_data?.premium || policy.policy_details?.assurance_details?.premium_payable || '',
       policy.status || '',
     ]
       .join(' ')
@@ -152,7 +176,7 @@ const ManagePolicies = () => {
               <input
                 type="text"
                 className="form-control w-full mt-1"
-                placeholder="Search by Name, Policy No, NAICOM No, Product..."
+                placeholder="Search by Name, Policy No, Reference No, Product..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
@@ -189,7 +213,7 @@ const ManagePolicies = () => {
                   <tr>
                     <th>#</th>
                     <th>Customer</th>
-                    <th>Policy No</th>
+                    <th>Policy/Ref No</th>
                     <th>NAICOM No</th>
                     <th>User Type</th>
                     <th>Coverage Type</th>
@@ -216,11 +240,18 @@ const ManagePolicies = () => {
                               <a className="text-blue-500 hover:underline cursor-pointer">{customerName}</a>
                             </Link>
                           </td>
-                          <td>{policy.policy_no || 'N/A'}</td>
+                          <td>{policy.policy_no || policy.reference_number || 'N/A'}</td>
                           <td>{policy.naicom_no || 'N/A'}</td>
                           <td>{policy.user ? policy.user.user_type : 'N/A'}</td>
-                          <td>{policy.product ? policy.product.name : 'N/A'}</td>
-                          <td>{formatAmount(policy.total_price || policy.extended_pricing)}</td>
+                          <td>{policy.product ? policy.product.name : policy.proposal_data?.policyType || 'Life Proposal'}</td>
+                          <td>
+                            {formatAmount(
+                              policy.total_price ||
+                              policy.extended_pricing ||
+                              policy.proposal_data?.premium ||
+                              policy.policy_details?.assurance_details?.premium_payable
+                            )}
+                          </td>
                           <td>{formatDate(policy.start_date)}</td>
                           <td>{formatDate(policy.end_date)}</td>
                           <td>
@@ -228,8 +259,10 @@ const ManagePolicies = () => {
                               className={`badge ${
                                 policy.status === 'active'
                                   ? 'bg-success'
-                                  : policy.status === 'pending'
+                                  : policy.status === 'pending' || policy.status === 'under_review'
                                   ? 'bg-warning'
+                                  : policy.status === 'awaiting_approval'
+                                  ? 'bg-info'
                                   : 'bg-danger'
                               }`}
                             >
@@ -237,11 +270,17 @@ const ManagePolicies = () => {
                             </span>
                           </td>
                           <td>
-                            <span className="capitalize">{policy.policy_type}</span>
+                            <span className="capitalize">
+                              {policy.policy_type === 'life_proposal' ? 'Life Proposal' : policy.policy_type}
+                            </span>
                           </td>
                           <td>
                             <Link
-                              href={`/dashboard/agents/policies/mainpolicies/${policy.policy_type}/${policy.policy_no}`}
+                              href={
+                                policy.policy_type === 'life_proposal'
+                                  ? `/dashboard/agents/policies/lifeproposals/${policy.reference_number}`
+                                  : `/dashboard/agents/policies/mainpolicies/${policy.policy_type}/${policy.policy_no}`
+                              }
                               passHref
                               legacyBehavior
                             >
@@ -256,7 +295,7 @@ const ManagePolicies = () => {
                   ) : (
                     <tr>
                       <td colSpan="12" className="text-center text-gray-500 py-4">
-                        No policies found
+                        No policies or proposals found
                       </td>
                     </tr>
                   )}
